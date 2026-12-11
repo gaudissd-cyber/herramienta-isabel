@@ -1,0 +1,54 @@
+ISABEL – Aplicador (versión independiente, sin cuenta de Claude)
+================================================================
+
+Qué es
+------
+La misma aplicación del aplicador, pero sin depender de Claude:
+- Descarga el paquete cifrado directamente, sin iniciar sesión.
+- En el celular, el botón «Compartir paquete» lo envía por WhatsApp o correo.
+- «Tomar foto» abre la cámara del celular, y en el computador la cámara web
+  (pide permiso la primera vez).
+- Funciona sin internet después de abrirla una vez.
+- Solo ISABEL – Administrador (con su código) puede abrir los paquetes.
+
+La carpeta contiene: index.html, manifest.webmanifest, sw.js y los íconos.
+No cambie los nombres de los archivos.
+
+Publicarla gratis en internet (una sola vez, la hace el administrador)
+------------------------------------------------------------------------
+Opción A: GitHub Pages (gratis, enlace permanente)
+ 1. Cree una cuenta gratuita en github.com (solo el administrador la necesita).
+ 2. Cree un repositorio nuevo, por ejemplo «isabel-aplicador», público.
+ 3. «Add file» › «Upload files»: arrastre TODOS los archivos de esta carpeta
+    (no la carpeta). «Commit changes».
+ 4. Settings › Pages › Branch: main, carpeta / (root) › Save.
+ 5. En uno o dos minutos queda el enlace:
+    https://SU-USUARIO.github.io/isabel-aplicador/
+ 6. Comparta ese enlace con los auditores. Ellos NO necesitan cuenta.
+
+Opción B: Netlify (app.netlify.com/drop): arrastre la carpeta; cree la
+cuenta gratuita para que el enlace no expire.
+
+Usarla en el celular o el computador
+------------------------------------
+- Android (Chrome): abra el enlace › menú ⋮ › «Agregar a pantalla principal»
+  o «Instalar app».
+- iPhone/iPad (Safari, iOS 16.4 o más reciente): Compartir › «Agregar a
+  pantalla de inicio».
+- Windows (Chrome o Edge): ícono de instalar en la barra de direcciones.
+- Las respuestas y fotos quedan guardadas en ese equipo y en ese navegador.
+
+Convertirla en APK (opcional)
+-----------------------------
+Con el enlace ya publicado (paso anterior):
+ 1. Entre a pwabuilder.com, pegue el enlace y pulse «Start».
+ 2. «Package for stores» › Android › «Generate package».
+ 3. Descargue el .zip: trae el .apk para instalar en los celulares (permitir
+    «instalar apps de origen desconocido») y el .aab para Google Play.
+ Guarde el archivo de firma (signing key) que viene en el .zip: se necesita
+ para futuras actualizaciones.
+
+Actualizaciones
+---------------
+Si se cambia la aplicación, se sube el nuevo index.html al mismo sitio.
+Los equipos toman la versión nueva al abrirla con internet.
