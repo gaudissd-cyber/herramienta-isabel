@@ -3,7 +3,9 @@ ISABEL – Aplicador (versión independiente, sin cuenta de Claude)
 
 Qué es
 ------
-La misma aplicación del aplicador, pero sin depender de Claude:
+La misma aplicación del aplicador, pero sin depender de Claude. Trae dos
+apartados, que se escogen arriba: «Instrumento ISABEL» e «IVC RIAMP» (este
+último se abre con la semilla y el PIN que entrega el administrador).
 - Descarga el paquete cifrado directamente, sin iniciar sesión.
 - En el celular, el botón «Compartir paquete» lo envía por WhatsApp o correo.
 - «Tomar foto» abre la cámara del celular, y en el computador la cámara web

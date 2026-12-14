@@ -28,6 +28,109 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}button{cu
 </head>
 <body>
 <style>
+.modbar{background:#071535;display:flex;gap:6px;flex-wrap:wrap;padding:8px max(16px,calc((100vw - 1100px)/2))}
+.modbar button{min-height:40px;border-radius:8px;border:1px solid #3a4f86;background:transparent;color:#c9d4f0;font-weight:700;padding:6px 14px}
+.modbar button[aria-pressed=true]{background:#fff;color:#0b1f4b;border-color:#fff}
+.iv .seg button[aria-pressed=true][data-r="C"],.iv .seg button[aria-pressed=true][data-v="1"],.iv .pt button[aria-pressed=true][data-v="1"]{background:var(--ox);color:#fff;border-color:var(--ox)}
+.iv .seg button[aria-pressed=true][data-r="NC"],.iv .seg button[aria-pressed=true][data-v="0"],.iv .pt button[aria-pressed=true][data-v="0"]{background:var(--mag);color:#fff;border-color:var(--mag)}
+.iv .seg button[aria-pressed=true][data-r="NA"],.iv .seg button[aria-pressed=true][data-v="NA"]{background:var(--mut);color:#fff;border-color:var(--mut)}
+.iv .pts{grid-column:1/-1;display:grid;gap:6px;margin:4px 0}
+.iv .pt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--soft);border-radius:8px;padding:6px 10px}
+.iv .pt div{display:flex;gap:6px}.iv .pt button{min-height:40px;min-width:74px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px}
+.iv .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);margin-right:6px;white-space:nowrap}
+.iv .tag.k{background:var(--magbg,#fde2ec);border-color:transparent;color:light-dark(#9b0b43,#ff9bc0)}
+.iv .ex{grid-column:1/-1;font-size:14px;color:var(--mut)}
+.iv .lbl{grid-column:1/-1;font-size:13px;color:var(--mut);margin-bottom:-4px}
+.iv .hcrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 16px}
+.iv .hcrow .st{font-size:13px;font-weight:700;color:var(--mut)}.iv .hcrow .st.ok{color:var(--ox)}
+.iv .hcc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.iv .hcc small{display:block;color:var(--mut);font-size:13px}
+.iv .hced{border-top:1px solid var(--line);padding:12px 16px;background:var(--soft)}
+.iv .rinfo{font-size:14px;color:var(--mut);margin-top:2px}
+.iv .vis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:8px 0}
+.iv .vis div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:14px}.iv .vis b{display:block;font-size:13px;color:var(--mut);font-weight:700}
+</style>
+<nav class="modbar" aria-label="Instrumento"><button data-mod="isa" aria-pressed="true">Instrumento ISABEL</button><button data-mod="ivc" aria-pressed="false">IVC RIAMP</button></nav>
+<div class="iv" id="ivApp" hidden>
+<header class="top">
+ <div class="wrap">
+  <h1>IVC RIAMP – Aplicador</h1>
+  <p id="ivSub">Abra la semilla de la visita que le envió el administrador, escoja su ruta y califique solo lo que verificó.</p>
+  <div class="meter" id="ivMeter" hidden><div><span>Ítems calificados</span><b id="ivmI">0 / 0</b></div><div class="bar"><i id="ivmBar" style="width:0"></i></div><div><span>Historias clínicas</span><b id="ivmH">0 / 0</b></div><div><span>Fotos</span><b id="ivmP">0</b></div></div>
+  <nav class="steps" aria-label="Pasos"><button id="iv1" aria-current="step">1. Visita y ruta</button><button id="iv2" disabled>2. Mis ítems</button><button id="iv3" disabled>3. Enviar al administrador</button></nav>
+ </div>
+</header>
+<main class="wrap">
+ <div id="ivMsg" class="msg" role="status"></div>
+ <section class="view" id="ivV1">
+  <div class="panel" id="ivSaved" hidden>
+   <h2 style="font-size:24px;margin-bottom:6px">Visitas IVC guardadas en este dispositivo</h2>
+   <div id="ivSlist"></div>
+  </div>
+  <div class="panel" id="ivOpen">
+   <h2 style="font-size:24px;margin-bottom:6px">Abrir la semilla de la visita</h2>
+   <p class="small">El administrador le envía un archivo «Semilla IVC … .json» y un PIN de 6 dígitos. La semilla trae la entidad, los servicios, los ítems que aplican, la muestra de historias clínicas y las rutas del equipo.</p>
+   <div class="form">
+    <label>Archivo de la semilla<input class="in" id="ivFile" type="file" accept=".json,application/json"></label>
+    <label>PIN de la visita<input class="in" id="ivPin" inputmode="numeric" autocomplete="off" maxlength="12"></label>
+    <label style="grid-column:1/-1">O pegue aquí el texto de la semilla (si se la enviaron como texto)<textarea class="in" id="ivSeedTxt" rows="2" style="min-height:60px"></textarea></label>
+   </div>
+   <button class="btn pri" id="ivOpenBtn" style="margin-top:12px">Abrir</button>
+   <h3 style="font-size:18px;margin:22px 0 4px">¿No tiene semilla? Prepare la visita con la hoja de información previa</h3>
+   <p class="small">Cargue la hoja que diligenció la entidad (Excel). La app toma la sede y sus servicios del REPS que trae la hoja, los ítems que aplican, la muestra de historias clínicas y las rutas. Todos los auditores del equipo deben cargar el mismo archivo con la misma fecha de visita: así reciben las mismas rutas y la misma muestra.</p>
+   <div class="form">
+    <label>Hoja de información previa (.xlsx)<input class="in" id="ivHoja" type="file" accept=".xlsx"></label>
+    <label>Fecha de la visita<input class="in" id="ivHfec" type="date"></label>
+   </div>
+   <button class="btn" id="ivHgo" style="margin-top:12px">Preparar la visita con la hoja</button>
+  </div>
+  <div id="ivSetup" hidden>
+   <div class="panel">
+    <h2 style="font-size:24px;margin-bottom:6px">Visita</h2>
+    <div class="vis" id="ivVis"></div>
+   </div>
+   <div class="panel">
+    <h2 style="font-size:24px;margin-bottom:6px">Mi ruta</h2>
+    <div class="form"><label>Número de auditores en la visita<select class="in" id="ivK"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label></div>
+    <p class="small">Todos los auditores deben escoger el mismo número para que las rutas no se crucen.</p>
+    <div class="routes" id="ivRoutes"></div>
+   </div>
+   <div class="panel">
+    <h2 style="font-size:24px;margin-bottom:10px">Auditor</h2>
+    <div class="form">
+     <label>Nombre y apellido<input class="in" id="ivNom" autocomplete="name"></label>
+     <label>Rol que desempeña en la visita<select class="in" id="ivRol"><option value="">Escoja su rol</option></select></label>
+     <label>Cargo<input class="in" id="ivCar" autocomplete="off" placeholder="Ej.: Enfermera profesional"></label>
+    </div>
+   </div>
+   <button class="btn pri" id="ivGo">Empezar mis ítems</button>
+  </div>
+ </section>
+ <section class="view" id="ivV2" hidden>
+  <p class="small" style="margin:0 0 10px">Marque cada punto crítico (*) como «Está» o «No está»: la calificación se propone sola (cumple solo si están todos). Lo que no es crítico va en observaciones. Las historias clínicas se revisan una por una, sin nombres ni documentos de la paciente.</p>
+  <div class="bar2"><select class="in" id="ivFc" aria-label="Componente"></select><label><input type="checkbox" id="ivFp"> Solo pendientes</label></div>
+  <div id="ivList"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn pri" id="ivNext">Terminé: ir a enviar</button><button class="btn" id="ivSave">Guardar y salir</button></div>
+ </section>
+ <section class="view" id="ivV3" hidden>
+  <div class="panel">
+   <h2 style="font-size:24px;margin-bottom:6px">Enviar al administrador</h2>
+   <p>Descargue el paquete cifrado y envíelo por WhatsApp o correo. Solo el administrador lo puede abrir. Si pesa más de 22 MB se descarga en varias partes: envíelas todas.</p>
+   <div class="sum" id="ivSum"></div>
+   <div id="ivPend" class="small"></div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="ivPkg">Descargar paquete cifrado (.zip)</button><button class="btn" id="ivShare" hidden>Compartir paquete (WhatsApp, correo…)</button></div>
+  </div>
+  <div class="panel">
+   <h3 style="font-size:18px">Terminar esta visita</h3>
+   <p class="small">Borra las respuestas y fotos de esta visita IVC del dispositivo. Hágalo solo después de enviar el paquete.</p>
+   <button class="btn" id="ivDel">Borrar esta visita</button>
+   <div id="ivConf" hidden style="margin-top:10px"><p><b>¿Ya envió el paquete?</b> Lo borrado no se puede recuperar.</p><button class="btn pri" id="ivDel2">Sí, borrar</button> <button class="btn" id="ivNo">Cancelar</button></div>
+  </div>
+ </section>
+</main>
+</div>
+
+<style>
 .top{background:var(--ox);color:#fff;padding:20px 0 0}
 .top h1{font-size:clamp(26px,4vw,36px)}.top p{margin:6px 0 12px;color:#c9d4f0}
 .steps{display:flex;gap:4px;flex-wrap:wrap}
@@ -313,10 +416,10 @@ var ISA = (function () {
   // Estilos: 0 normal, 1 encabezado, 2 texto con borde, 3 fila de línea, 4 porcentaje, 5 negrita, 6 centrado con borde, 7 título, 8 cero en rojo, 9 negrita con borde
   var STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts>' +
-    '<fonts count="5"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="13"/><color rgb="FF0B1F4B"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFC00000"/><name val="Arial"/></font></fonts>' +
-    '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B1F4B"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/></patternFill></fill></fills>' +
+    '<fonts count="6"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="13"/><color rgb="FF0B1F4B"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFC00000"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF1F4E9E"/><name val="Arial"/></font></fonts>' +
+    '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B1F4B"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/></patternFill></fill></fills>' +
     '<borders count="2"><border/><border><left style="thin"><color rgb="FF999999"/></left><right style="thin"><color rgb="FF999999"/></right><top style="thin"><color rgb="FF999999"/></top><bottom style="thin"><color rgb="FF999999"/></bottom></border></borders>' +
-    '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="10">' +
+    '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="12">' +
     '<xf xfId="0" fontId="0" applyFont="1"><alignment vertical="top" wrapText="1"/></xf>' +
     '<xf xfId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
     '<xf xfId="0" fontId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
@@ -327,6 +430,8 @@ var ISA = (function () {
     '<xf xfId="0" fontId="3" applyFont="1"/>' +
     '<xf xfId="0" fontId="4" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf>' +
     '<xf xfId="0" fontId="2" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+    '<xf xfId="0" fontId="5" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+    '<xf xfId="0" fontId="4" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
     '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   // sheet: {name, widths:[], rows:[[{v,s}|value]], merges:['A1:I1'], freeze:n}
   function sheetXml(sh) {
@@ -792,7 +897,7 @@ var ISA = (function () {
   }
 
   // ---------- Siglas: palabra completa con la sigla entre paréntesis ----------
-  var SIGLAS = [['qSOFA', 'escala rápida de falla orgánica secuencial'], ['SOFA', 'escala de evaluación de falla orgánica secuencial'], ['MATEP', 'manejo activo del tercer periodo del parto'], ['TANN', 'traje antichoque no neumático'], ['SBAR', 'situación, antecedentes, evaluación y recomendación'], ['CRUE', 'Centro Regulador de Urgencias y Emergencias'], ['REPS', 'Registro Especial de Prestadores de Servicios de Salud'], ['PQRS', 'peticiones, quejas, reclamos y sugerencias'], ['RIAMP', 'Ruta Integral de Atención en Salud Materno Perinatal'], ['EAPB', 'entidades administradoras de planes de beneficios'], ['MSPS', 'Ministerio de Salud y Protección Social'], ['HPP', 'hemorragia posparto'], ['MME', 'morbilidad materna extrema'], ['IVE', 'interrupción voluntaria del embarazo'], ['IVC', 'inspección, vigilancia y control'], ['GPC', 'guías de práctica clínica'], ['IPS', 'institución prestadora de servicios de salud'], ['EPS', 'entidad promotora de salud'], ['UCI', 'unidad de cuidados intensivos'], ['OMS', 'Organización Mundial de la Salud'], ['TAM', 'transporte asistencial medicalizado'], ['TAB', 'transporte asistencial básico'], ['PAS', 'presión arterial sistólica'], ['PAD', 'presión arterial diastólica'], ['HC', 'historia clínica'], ['PA', 'presión arterial'], ['FC', 'frecuencia cardiaca'], ['FR', 'frecuencia respiratoria'], ['IM', 'intramuscular'], ['IV', 'intravenosa'], ['UI', 'unidades internacionales'], ['OD', 'observación directa'], ['ID', 'indagación al personal'], ['VR', 'verificación de registros'], ['CH', 'caso hipotético'], ['IP', 'indagación a la paciente'], ['CE', 'Circular Externa']];
+  var SIGLAS = [['UCIN', 'unidad de cuidado intensivo neonatal'], ['SIVIGILA', 'Sistema Nacional de Vigilancia en Salud Pública'], ['PARE', 'Plan de Aceleración para la Reducción de la Mortalidad Materna'], ['AMEU', 'aspiración manual endouterina'], ['AEU', 'aspiración eléctrica endouterina'], ['CPN', 'control prenatal'], ['RN', 'recién nacido'], ['MAC', 'métodos anticonceptivos'], ['VIH', 'virus de la inmunodeficiencia humana'], ['THS', 'talento humano en salud'], ['TMI', 'transmisión materno infantil'], ['FUM', 'fecha de la última menstruación'], ['FPP', 'fecha probable de parto'], ['SSR', 'salud sexual y reproductiva'], ['APS', 'atención primaria en salud'], ['TPR', 'trabajo de parto, parto y recuperación'], ['ET', 'entidad territorial'], ['qSOFA', 'escala rápida de falla orgánica secuencial'], ['SOFA', 'escala de evaluación de falla orgánica secuencial'], ['MATEP', 'manejo activo del tercer periodo del parto'], ['TANN', 'traje antichoque no neumático'], ['SBAR', 'situación, antecedentes, evaluación y recomendación'], ['CRUE', 'Centro Regulador de Urgencias y Emergencias'], ['REPS', 'Registro Especial de Prestadores de Servicios de Salud'], ['PQRS', 'peticiones, quejas, reclamos y sugerencias'], ['RIAMP', 'Ruta Integral de Atención en Salud Materno Perinatal'], ['EAPB', 'entidades administradoras de planes de beneficios'], ['MSPS', 'Ministerio de Salud y Protección Social'], ['HPP', 'hemorragia posparto'], ['MME', 'morbilidad materna extrema'], ['IVE', 'interrupción voluntaria del embarazo'], ['IVC', 'inspección, vigilancia y control'], ['GPC', 'guías de práctica clínica'], ['IPS', 'institución prestadora de servicios de salud'], ['EPS', 'entidad promotora de salud'], ['UCI', 'unidad de cuidados intensivos'], ['OMS', 'Organización Mundial de la Salud'], ['TAM', 'transporte asistencial medicalizado'], ['TAB', 'transporte asistencial básico'], ['PAS', 'presión arterial sistólica'], ['PAD', 'presión arterial diastólica'], ['HC', 'historia clínica'], ['PA', 'presión arterial'], ['FC', 'frecuencia cardiaca'], ['FR', 'frecuencia respiratoria'], ['IM', 'intramuscular'], ['IV', 'intravenosa'], ['UI', 'unidades internacionales'], ['OD', 'observación directa'], ['ID', 'indagación al personal'], ['VR', 'verificación de registros'], ['CH', 'caso hipotético'], ['IP', 'indagación a la paciente'], ['CE', 'Circular Externa']];
   var PLUR = { HC: 'historias clínicas', IPS: 'instituciones prestadoras de servicios de salud', EPS: 'entidades promotoras de salud', EAPB: 'entidades administradoras de planes de beneficios', HPP: 'hemorragias posparto' };
   function expand(text, all, seen) {
     var t = String(text == null ? '' : text);
@@ -913,7 +1018,8 @@ var ISA = (function () {
     Object.keys(d).forEach(function (q) { var a = answers[q]; if (a && a.r && !a.auto) return; if (a && a.auto && a.r === d[q].r && a.o === d[q].why) return; answers[q] = { r: d[q].r, o: d[q].why, auto: true, t: now }; changed = true; });
     return changed;
   }
-  return { init: init, qid: qid, merge: merge, scoreItem: scoreItem, consolidate: consolidate, plan: plan, sampleAnswers: sampleAnswers, assign: assign, buildXlsx: buildXlsx, readXlsx: readXlsx, importSheets: importSheets, buildDocx: buildDocx, fillOriginal: fillOriginal, fillActa: fillActa, addBusinessDays: addBusinessDays, buildPackage: buildPackage, openPackage: openPackage, assigned: assigned, expand: expand, evKeys: evKeys, PRE: PRE, derive: derive, hintFor: hintFor, applyDerived: applyDerived, CRIT: CRIT, FASE: FASE };
+  var _h = { setCell: setCell, zip: zip, workbook: workbook, readXlsx: readXlsx, unzipAll: unzipAll, repTok: repTok, cloneRows: cloneRows, fmtDate: fmtDate, addBusinessDays: addBusinessDays, esc: esc, b64bytes: b64bytes, utf8: utf8 };
+  return { _h: _h, init: init, qid: qid, merge: merge, scoreItem: scoreItem, consolidate: consolidate, plan: plan, sampleAnswers: sampleAnswers, assign: assign, buildXlsx: buildXlsx, readXlsx: readXlsx, importSheets: importSheets, buildDocx: buildDocx, fillOriginal: fillOriginal, fillActa: fillActa, addBusinessDays: addBusinessDays, buildPackage: buildPackage, openPackage: openPackage, assigned: assigned, expand: expand, evKeys: evKeys, PRE: PRE, derive: derive, hintFor: hintFor, applyDerived: applyDerived, CRIT: CRIT, FASE: FASE };
 })();
 if (typeof module !== 'undefined') module.exports = ISA;
 
@@ -1226,11 +1332,797 @@ function show(n) {
 }
 [1, 2, 3].forEach(i => $('#s' + i).addEventListener('click', () => { if (i === 1 || st.started) { if (i > 1) { readForm(); derive(); saveState(); } if (i === 1) loadApps().then(renderSaved); show(i); } }));
 document.querySelectorAll('details.sop').forEach(() => {});
+window.APL = { saveFile: (n, b, s) => saveFile(n, b, s), pub: DATA.pub };
 (async () => {
   await loadAll(); fillForm(); show(st.started ? 2 : 1);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 }
 </script>
+<script>
+// IVC RIAMP: lógica compartida por el aplicador y el administrador.
+// Basada en la Herramienta IVC RIAMP v8 (banco de ítems, parámetros, muestra, hojas de HC y REPS).
+var IVC = (function () {
+  'use strict';
+  var D = null, H = null;
+  var RK = { 'Baja': 1, 'Mediana': 2, 'Alta': 3 };
+  var TIPOS_CORTOS = ['EAPB', 'IPS ambulatoria', 'IPS con parto'];
+  var SAMPLE_ITEM = { 4: 'GES-02', 5: 'GES-01', 6: 'VIG-01' }; // líneas de 2_MUESTRA que alimentan ítems documentales
+  function init(data, helpers) {
+    D = data; H = helpers || {};
+    D.byC = {}; D.items.forEach(function (it, i) { it.i = i; D.byC[it.c] = it; });
+    D.compN = {}; D.comps.forEach(function (c) { D.compN[c.c] = c.n; });
+    D.perfN = {}; D.perf.forEach(function (p) { D.perfN[p.p] = p.n; });
+    D.hcBy = {}; D.colOf = {};
+    D.hcs.forEach(function (h) { D.hcBy[h.k] = h; h.cols.forEach(function (c, j) { (D.colOf[c.c] = D.colOf[c.c] || []).push({ k: h.k, j: j }); }); });
+    D.hcItem = {}; D.items.forEach(function (it) { if (it.met === 'HC' && D.colOf[it.c]) D.hcItem[it.c] = D.colOf[it.c][0].k; });
+    D.pts = {}; D.items.forEach(function (it) { D.pts[it.c] = points(it.cr); });
+    return D;
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+  // ---------- Puntos críticos (*) del criterio ----------
+  function points(cr) {
+    var t = String(cr || '').replace(/^\s*\[[^\]]+\]\s*/, ''), extra = '';
+    var ai = t.search(/Además\s*\(si falta/i); if (ai >= 0) { extra = t.slice(ai).replace(/^Además\s*\([^)]*\)\s*:?\s*/i, ''); t = t.slice(0, ai); }
+    var parts = t.split('(*)'), lead = parts.shift().trim(), crit = parts.map(function (p) { return p.trim().replace(/[;,.]\s*$/, '').trim(); }).filter(Boolean);
+    return { lead: lead.replace(/[;:]\s*$/, ''), crit: crit, extra: extra.trim(), tag: (String(cr || '').match(/^\s*\[([^\]]+)\]/) || [])[1] || '' };
+  }
+
+  // ---------- Aplicabilidad (tipo de visita, servicios y complejidad) ----------
+  function effServ(v) {
+    var t = +v.tipo, L = {};
+    D.serv.forEach(function (s) { L[s.c] = !!(v.serv && v.serv[s.c]) && !!s.ap[t]; });
+    L.CE = !!(L.CE_GEN || L.CE_GIN);
+    L.IVE = !!(L.IVE_F || L.IVE_I || L.IVE_D || L.IVE_A);
+    L.ATH = !!(L.URG || L.PAR || L.HOS || L.CIR);
+    return L;
+  }
+  function effCx(v) {
+    var t = +v.tipo; if (t === 0) return 'Baja';
+    var a = RK[v.cx] || 1, b = RK[D.cmax[t]] || 1, r = Math.min(a, b);
+    return ['', 'Baja', 'Mediana', 'Alta'][r];
+  }
+  function applies(it, v, L, cx) {
+    var t = +v.tipo;
+    if (!it.ap[t]) return false;
+    if (!D.compN[it.comp]) return false;
+    if (it.serv && t !== 0 && !L[it.serv]) return false;
+    if (it.cmin && t !== 0 && (RK[it.cmin] || 1) > (RK[cx] || 1)) return false;
+    return true;
+  }
+  function applicable(v) {
+    var L = effServ(v), cx = effCx(v);
+    return D.items.filter(function (it) { return applies(it, v, L, cx); });
+  }
+  function hcSheets(v, appl) {
+    var set = {}; (appl || applicable(v)).forEach(function (it) { if (D.hcItem[it.c]) set[D.hcItem[it.c]] = 1; });
+    return D.hcs.filter(function (h) { return set[h.k]; }).map(function (h) {
+      var cols = []; h.cols.forEach(function (c, j) { var it = D.byC[c.c]; if (it && (appl || applicable(v)).indexOf(it) >= 0) cols.push(j); });
+      return { k: h.k, h: h, cols: cols };
+    });
+  }
+
+  // ---------- Muestra (2_MUESTRA) ----------
+  function normInv(p) { // Acklam
+    var a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00],
+      b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01],
+      c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00],
+      d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00], pl = 0.02425, q, r;
+    if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    q = p - 0.5; r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  }
+  function smpParams(v) { var vs = {}; Object.keys(v.smp || {}).forEach(function (k) { var x = v.smp[k]; if (x !== '' && x != null && !(typeof x === 'number' && isNaN(x))) vs[k] = x; }); var s = Object.assign({}, D.smp, { mode: 'cap' }, vs); s.z = normInv(1 - (1 - s.conf) / 2); return s; }
+  function lineRelevant(v, li, appl) {
+    var L = D.lines[li], dest = String(L.dest || ''), m;
+    if ((m = dest.match(/\(([A-Z]+-\d+)\)/))) return (appl || applicable(v)).some(function (it) { return it.c === m[1]; });
+    var k = dest.slice(0, 2); return hcSheets(v, appl).some(function (h) { return h.k === k; });
+  }
+  function sample(v, teamSize) {
+    var s = smpParams(v), appl = applicable(v), out = [];
+    var cap = (teamSize || (v.team && v.team.size) || s.aud) * s.horas * 60 * s.efic;
+    D.lines.forEach(function (L, i) {
+      var u = (v.univ && v.univ[i]) || {}, C = +u.C || 0, S = +u.S || 0, N = C + S, rel = lineRelevant(v, i, appl);
+      var F = 0;
+      if (rel && N > 0) F = N <= s.censo ? N : Math.min(N, Math.max(s.min, Math.ceil(N * s.z * s.z * s.p * (1 - s.p) / (s.err * s.err * (N - 1) + s.z * s.z * s.p * (1 - s.p)))));
+      out.push({ i: i, u: L.u, dest: L.dest, min: +L.min || 0, C: C, S: S, N: N, F: F, rel: rel });
+    });
+    var sumFN = out.reduce(function (t, o) { return t + o.F * o.min; }, 0);
+    out.forEach(function (o) {
+      if (!o.F) { o.G = 0; o.O = 0; o.nC = 0; o.nS = 0; o.err = null; o.k = null; return; }
+      o.O = Math.min(o.F, sumFN === 0 ? o.F : Math.floor(o.F * Math.min(1, cap / sumFN)));
+      var man = v.smp && v.smp.manual && v.smp.manual[o.i];
+      o.G = man ? Math.min(o.N, +man) : s.mode === 'est' ? o.F : Math.min(o.F, Math.max(o.O, 0));
+      if (o.G < 1 && o.N > 0) o.G = Math.min(o.N, 1);
+      o.nC = Math.round(o.G * o.C / o.N); o.nS = o.G - o.nC;
+      o.k = o.G >= o.N ? 1 : Math.floor(o.N / o.G);
+      o.err = o.G >= o.N ? 0 : s.z * Math.sqrt(s.p * (1 - s.p) / o.G * (o.N - o.G) / (o.N - 1));
+      o.aviso = o.G >= o.N ? 'Censo: revisar todos' : o.err > s.err + 0.0001 ? 'Error mayor al deseado (' + Math.round(s.err * 100) + ' %)' : '';
+    });
+    var need = out.reduce(function (t, o) { return t + o.G * o.min; }, 0);
+    return { lines: out, cap: cap, need: need, s: s };
+  }
+  // Selección sistemática con arranque aleatorio (fijo por visita) dentro de cada régimen
+  function rnd(seed) { var x = seed >>> 0 || 1; return function () { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+  function pickSystematic(list, n, seed) {
+    if (!list.length || n <= 0) return [];
+    if (n >= list.length) return list.slice();
+    var k = Math.floor(list.length / n), r = Math.floor(rnd(seed)() * k), out = [];
+    for (var i = r; i < list.length && out.length < n; i += k) out.push(list[i]);
+    return out;
+  }
+  function selectCases(v, sm) {
+    var sel = {};
+    sm.lines.forEach(function (o) {
+      if (!o.G) return;
+      var lst = (v.lists && v.lists[o.i]) || [], seed = ((v.seedRnd || 12345) + o.i * 7919) >>> 0;
+      lst = lst.slice().sort(function (a, b) { return String(a.fecha || '').localeCompare(String(b.fecha || '')); });
+      var C = lst.filter(function (x) { return /^c/i.test(x.reg || ''); }), S = lst.filter(function (x) { return /^s/i.test(x.reg || ''); }), picked;
+      if (lst.length && C.length + S.length === lst.length && C.length && S.length) picked = pickSystematic(C, o.nC, seed).concat(pickSystematic(S, o.nS, seed + 1));
+      else picked = pickSystematic(lst, o.G, seed);
+      var cases = picked.map(function (x) { return { id: String(x.id || ''), reg: x.reg || '', fecha: x.fecha || '', ex: x.ex || [] }; });
+      while (cases.length < o.G) cases.push({ id: '', reg: '', fecha: '', ex: [] }); // sin listado: el auditor escribe el número en sitio
+      sel[o.i] = cases;
+    });
+    return sel;
+  }
+
+  // ---------- Rutas para 2 a 6 auditores (perfil + tiempo) ----------
+  function itemMin(it, sm) {
+    var m = D.mins[it.met] || 10;
+    Object.keys(SAMPLE_ITEM).forEach(function (li) { if (SAMPLE_ITEM[li] === it.c) { var o = sm.lines[+li]; if (o && o.G) m += o.G * o.min; } });
+    return m;
+  }
+  function routes(v, k, sm, sel) {
+    sm = sm || sample(v, k); sel = sel || v.sel || selectCases(v, sm);
+    var appl = applicable(v).filter(function (it) { return !(v.excl && v.excl[it.c]); }), shs = hcSheets(v, appl);
+    var R = []; for (var i = 1; i <= k; i++) R.push({ id: 'R' + i, items: [], hc: {}, min: 0, perf: {} });
+    // unidades de ítems no HC: por perfil (P10 completo) y, si es muy grande, por componente
+    var groups = {};
+    appl.forEach(function (it) { if (D.hcItem[it.c]) return; var g = it.perf === 'P10' ? 'P10' : it.perf + '|' + it.comp; (groups[g] = groups[g] || { perf: it.perf, items: [], min: 0 }).items.push(it); groups[g].min += itemMin(it, sm); });
+    var hcMin = 0; shs.forEach(function (h) { var o = sm.lines[h.h.line] || {}; hcMin += (o.G || 0) * (o.min || 0); });
+    var total = hcMin; Object.keys(groups).forEach(function (g) { total += groups[g].min; });
+    var target = total / k;
+    // fusiona por perfil cuando caben juntos
+    var byPerf = {};
+    Object.keys(groups).forEach(function (g) { var x = groups[g]; (byPerf[x.perf] = byPerf[x.perf] || []).push(x); });
+    var units = [];
+    Object.keys(byPerf).forEach(function (p) {
+      var arr = byPerf[p], sum = arr.reduce(function (t, x) { return t + x.min; }, 0);
+      if (p === 'P10' || sum <= target * 1.1) units.push({ perf: p, items: [].concat.apply([], arr.map(function (x) { return x.items; })), min: sum, fixed: p === 'P10' });
+      else arr.forEach(function (x) { units.push({ perf: p, items: x.items, min: x.min }); });
+    });
+    units.sort(function (a, b) { return (b.fixed ? 1 : 0) - (a.fixed ? 1 : 0) || b.min - a.min || String(a.perf).localeCompare(String(b.perf)); });
+    function put(r, u) { r.items = r.items.concat(u.items.map(function (it) { return it.c; })); r.min += u.min; r.perf[u.perf] = (r.perf[u.perf] || 0) + u.min; }
+    units.forEach(function (u) {
+      var best = null;
+      R.forEach(function (r) { if (r.perf[u.perf] && r.min + u.min <= target * 1.1 && (!best || r.min < best.min)) best = r; });
+      if (!best) R.forEach(function (r) { if (!best || r.min < best.min) best = r; });
+      put(best, u);
+    });
+    // historias clínicas: una por una, al auditor con el perfil de la hoja si tiene cupo
+    shs.forEach(function (h) {
+      var o = sm.lines[h.h.line] || {}, n = o.G || 0, cnt = {};
+      h.cols.forEach(function (j) { var it = D.byC[h.h.cols[j].c]; cnt[it.perf] = (cnt[it.perf] || 0) + 1; });
+      var hp = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
+      for (var c = 0; c < n; c++) {
+        var best = null, last = null;
+        R.forEach(function (r) { if (r.hc[h.k] && r.hc[h.k].length) last = r; });
+        if (last && last.min + o.min <= target * 1.05) best = last;
+        if (!best) R.forEach(function (r) { if ((r.perf[hp] || r.hc[h.k]) && r.min + o.min <= target * 1.05 && (!best || r.min < best.min)) best = r; });
+        if (!best) R.forEach(function (r) { if (!best || r.min < best.min) best = r; });
+        (best.hc[h.k] = best.hc[h.k] || []).push(c); best.min += o.min; best.perf[hp] = (best.perf[hp] || 0) + o.min;
+      }
+    });
+    var byItem = {}, byCase = {};
+    R.forEach(function (r) {
+      r.items.forEach(function (c) { byItem[c] = r.id; });
+      Object.keys(r.hc).forEach(function (sk) { r.hc[sk].forEach(function (ci) { byCase[sk + ':' + ci] = r.id; }); });
+      // ítems HC: a la ruta que revisa más casos de esa hoja
+      var ip = {}; r.items.forEach(function (c) { var it = D.byC[c]; ip[it.perf] = (ip[it.perf] || 0) + itemMin(it, sm); });
+      r.perfOrder = Object.keys(ip).sort(function (a, b) { return ip[b] - ip[a]; });
+      Object.keys(r.hc).forEach(function (sk) { var h = D.hcBy[sk], cnt = {}; h.cols.forEach(function (c) { var it = D.byC[c.c]; if (it) cnt[it.perf] = (cnt[it.perf] || 0) + 1; }); var hp = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0]; if (r.perfOrder.indexOf(hp) < 0) r.perfOrder.push(hp); });
+      r.label = r.perfOrder.slice(0, 2).map(function (p) { return (D.perfN[p] || p) + ' (' + p + ')'; }).join(' + ');
+      r.hcTxt = Object.keys(r.hc).map(function (sk) { return D.hcBy[sk].n.toLowerCase() + ': ' + r.hc[sk].length + ' HC'; }).join('; ');
+      r.min = Math.round(r.min);
+    });
+    shs.forEach(function (h) { var cnt = {}; R.forEach(function (r) { cnt[r.id] = (r.hc[h.k] || []).length; }); var lead = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0]; h.cols.forEach(function (j) { byItem[h.h.cols[j].c] = byItem[h.h.cols[j].c] || lead; }); });
+    return { R: R, byItem: byItem, byCase: byCase, total: Math.round(total), target: Math.round(target) };
+  }
+
+  // ---------- Semilla protegida con PIN ----------
+  function b64(u8) { var s = ''; for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+  function ub64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  async function pinKey(pin, salt) {
+    var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pin).trim()), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  function newPin() { var a = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000; return String(a).padStart(6, '0'); }
+  async function sealSeed(obj, pin) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), key = await pinKey(pin, salt);
+    var ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
+    return JSON.stringify({ semilla: 'IVC RIAMP', v: 1, entidad: obj.ent && obj.ent.nombre || '', fecha: obj.fecha || '', salt: b64(salt), iv: b64(iv), ct: b64(ct) });
+  }
+  async function openSeed(text, pin) {
+    var o = JSON.parse(text); if (o.semilla !== 'IVC RIAMP') throw new Error('no_semilla');
+    var key = await pinKey(pin, ub64(o.salt));
+    var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(o.iv) }, key, ub64(o.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  // Contenido de la semilla: todo lo que el aplicador necesita para escoger su ruta
+  function seedOf(v) {
+    var appl = applicable(v).filter(function (it) { return !(v.excl && v.excl[it.c]); }).map(function (it) { return it.c; });
+    var rt = {};
+    for (var k = 2; k <= 6; k++) {
+      var sm = sample(v, k), sel = selectCases(v, sm), r = routes(v, k, sm, sel);
+      rt[k] = { R: r.R.map(function (x) { return { id: x.id, items: x.items, hc: x.hc, label: x.label, perf: x.perfOrder, hcTxt: x.hcTxt }; }), byItem: r.byItem, sel: sel, n: sm.lines.map(function (o) { return { G: o.G, nC: o.nC, nS: o.nS }; }) };
+    }
+    return { kind: 'ivc-seed', id: v.id, ent: v.ent, tipo: +v.tipo, regimen: v.regimen || '', fecha: v.fecha || '', desde: v.desde || '', hasta: v.hasta || '', lugar: v.lugar || '', objetivo: v.objetivo || D.objetivo,
+      serv: effServ(v), cx: effCx(v), appl: appl, excl: v.excl || {}, routes: rt, size: (v.team && v.team.size) || 2, t: Date.now(),
+      src: { tipo: +v.tipo, serv: v.serv || {}, cx: v.cx, univ: v.univ || [], lists: v.lists || {}, smp: v.smp || {}, seedRnd: v.seedRnd, sedes: v.sedes || [], k10: (v.ent && v.ent.k10) || '', repsSv: v.repsSv || [], regimen: v.regimen || '', tipoIvc: v.tipoIvc || '', origen: v.origen || 'administrador' } };
+  }
+
+  // ---------- Calificación ----------
+  function hcVal(caseObj, it) {
+    var locs = D.colOf[it.c] || [], vals = [];
+    locs.forEach(function (l) { var x = caseObj.v && caseObj.v[l.j]; if (x != null && x !== '') vals.push(String(x)); });
+    if (!vals.length) return null;
+    if (vals.indexOf('0') >= 0) return 0;
+    if (vals.indexOf('1') >= 0) return 1;
+    return 'NA';
+  }
+  // ev = {R1:{ans, hc}}, adm = {code:{r,h,o}}
+  function consolidate(v, evals, adm) {
+    adm = adm || {}; evals = evals || {};
+    var appl = applicable(v), rows = [];
+    var ans = {}, who = {}, hcAll = {};
+    Object.keys(evals).sort().forEach(function (rid) {
+      var e = evals[rid] || {};
+      Object.keys(e.ans || {}).forEach(function (c) { var a = e.ans[c]; if (!a) return; if (!ans[c] || (a.t || 0) >= (ans[c].t || 0)) { ans[c] = a; who[c] = rid; } });
+      Object.keys(e.hc || {}).forEach(function (sk) { var m = e.hc[sk] || {}; Object.keys(m).forEach(function (ck) { var x = m[ck]; if (!x) return; var key = sk + ':' + ck; if (!hcAll[key] || (x.t || 0) >= (hcAll[key].t || 0)) hcAll[key] = Object.assign({ sk: sk, ck: ck, by: rid }, x); }); });
+    });
+    var hcList = Object.keys(hcAll).map(function (k) { return hcAll[k]; });
+    appl.forEach(function (it) {
+      var a = ans[it.c] || {}, ad = adm[it.c] || {}, ex = v.excl && v.excl[it.c];
+      var r = { it: it, by: who[it.c] || '', a: a, adm: ad, ev: 0, cu: 0, pct: null, cal: '', hall: a.h || '', obs: a.o || '' };
+      if (D.hcItem[it.c]) {
+        hcList.forEach(function (cs) { if (cs.sk !== D.hcItem[it.c]) return; var x = hcVal(cs, it); if (x === 1) { r.ev++; r.cu++; } else if (x === 0) r.ev++; });
+        r.by = r.by || Array.from(new Set(hcList.filter(function (cs) { return cs.sk === D.hcItem[it.c]; }).map(function (cs) { return cs.by; }))).join(' y ');
+        if (!r.hall && r.ev > r.cu) r.hall = (r.ev - r.cu) + ' de ' + r.ev + ' historias clínicas revisadas no cumplen: ' + hcNotes(hcList, it);
+      } else if (+a.ev > 0) { r.ev = +a.ev; r.cu = Math.min(+a.cu || 0, r.ev); }
+      var umb = (D.crit[it.k] || {}).umbral; if (umb == null) umb = 1;
+      if (ex) { r.cal = 'NA'; r.obs = r.obs || ex; }
+      else if (a.r === 'NA') r.cal = 'NA';
+      else if (r.ev > 0) { r.pct = r.cu / r.ev; r.cal = r.pct >= umb - 1e-9 ? 'C' : 'NC'; }
+      else if (D.hcItem[it.c] && hcList.some(function (cs) { return cs.sk === D.hcItem[it.c] && hcVal(cs, it) === 'NA'; }) && !a.r) r.cal = 'NA';
+      else r.cal = a.r || '';
+      if (ad.r) { r.cal = ad.r; r.admCal = true; }
+      if (ad.h) r.hall = ad.h;
+      if (ad.o) r.admo = ad.o;
+      if (r.cal === 'NA' && !r.obs && !r.admo && D.hcItem[it.c]) r.obs = 'Sin casos que apliquen en las historias clínicas revisadas.';
+      if (!r.cal && D.hcItem[it.c] && !hcList.some(function (cs) { return cs.sk === D.hcItem[it.c]; })) r.obs = r.obs || 'Sin historias clínicas revisadas de este grupo: cargue el universo y la muestra o califique NA con justificación.';
+      r.w = (D.crit[it.k] || {}).peso || 1;
+      rows.push(r);
+    });
+    // resultados por componente (6_RESULTADOS)
+    var comps = D.comps.map(function (c) {
+      var rs = rows.filter(function (r) { return r.it.comp === c.c; }), o = { c: c.c, n: c.n, B: rs.length, C: 0, NC: 0, NA: 0, P: 0, crit: 0, naSin: 0, wc: 0, wt: 0 };
+      rs.forEach(function (r) { if (r.cal === 'C') { o.C++; o.wc += r.w; o.wt += r.w; } else if (r.cal === 'NC') { o.NC++; o.wt += r.w; if (r.it.k === 'Crítico') o.crit++; } else if (r.cal === 'NA') { o.NA++; if (!r.obs && !r.admo) o.naSin++; } else o.P++; });
+      sem(o); return o;
+    });
+    var tot = { n: 'TOTAL VISITA', B: 0, C: 0, NC: 0, NA: 0, P: 0, crit: 0, naSin: 0, wc: 0, wt: 0 };
+    comps.forEach(function (o) { ['B', 'C', 'NC', 'NA', 'P', 'crit', 'naSin', 'wc', 'wt'].forEach(function (k) { tot[k] += o[k]; }); });
+    sem(tot, true);
+    return { rows: rows, comps: comps, tot: tot, hc: hcList };
+  }
+  function hcNotes(list, it) {
+    var ids = list.filter(function (cs) { return cs.sk === D.hcItem[it.c] && hcVal(cs, it) === 0; }).map(function (cs) { return 'HC ' + (cs.id || ('caso ' + (+cs.ck + 1))); });
+    return ids.slice(0, 12).join(', ') + (ids.length > 12 ? ' y ' + (ids.length - 12) + ' más' : '') + '.';
+  }
+  function sem(o, total) {
+    o.pct = o.C + o.NC ? o.C / (o.C + o.NC) : null; o.pw = o.wt ? o.wc / o.wt : null;
+    if (o.B === 0) o.s = 'NO APLICA';
+    else if (o.C + o.NC === 0) o.s = o.P > 0 ? 'SIN CALIFICAR' : 'NO APLICA';
+    else o.s = o.pw >= D.sem.verde ? 'VERDE' : o.pw >= D.sem.amarillo ? 'AMARILLO' : 'ROJO';
+    if (total) o.lect = o.s === 'NO APLICA' ? 'Sin ítems aplicables' : o.s === 'SIN CALIFICAR' ? 'Sin ítems calificados' : (o.s === 'VERDE' && !o.crit) ? 'SATISFACTORIO' : o.s === 'ROJO' ? 'CUMPLIMIENTO CRÍTICO – plan de mejora inmediato' : 'REQUIERE PLAN DE MEJORA' + (o.crit ? ' (con ' + o.crit + ' hallazgo' + (o.crit > 1 ? 's' : '') + ' crítico' + (o.crit > 1 ? 's' : '') + ')' : '');
+    else o.lect = o.s === 'NO APLICA' ? (o.B === 0 ? 'No aplica para este tipo de visita, servicios y complejidad' : 'Todos los ítems se calificaron NA') : o.s === 'SIN CALIFICAR' ? 'Hay ítems aplicables sin calificar' : o.s === 'VERDE' ? (o.crit ? 'Satisfactorio con hallazgo crítico: plan de mejora' : 'Satisfactorio') : o.s === 'AMARILLO' ? 'Requiere plan de mejora' : 'Cumplimiento crítico';
+  }
+  // Plan de mejora (8_PLAN_MEJORA): NC ordenados por criticidad y plazo sugerido
+  function plan(v, cons) {
+    var ord = { 'Crítico': 0, 'Mayor': 1, 'Menor': 2 };
+    return cons.rows.filter(function (r) { return r.cal === 'NC'; }).sort(function (a, b) { return ord[a.it.k] - ord[b.it.k] || a.it.i - b.it.i; }).map(function (r, i) {
+      var pz = (D.crit[r.it.k] || {}).plazo || 30;
+      return { n: i + 1, r: r, plazo: pz, limite: addDays(v.fecha, pz), accion: accionSugerida(r) };
+    });
+  }
+  function addDays(iso, n) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return ''; var d = new Date(+m[1], +m[2] - 1, +m[3] + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function accionSugerida(r) {
+    var it = r.it, p = D.pts[it.c] || { crit: [] };
+    var base = it.met === 'HC' ? 'Auditoría interna de historias clínicas del criterio con retroalimentación individual al personal y nueva medición mensual hasta alcanzar el umbral (' + Math.round(((D.crit[it.k] || {}).umbral || 1) * 100) + ' %).'
+      : it.met === 'OBS' ? 'Corregir la condición observada en el servicio, asignar responsable de su verificación periódica y dejar registro de la verificación.'
+      : it.met === 'ENT' ? 'Capacitar al personal en el criterio, verificar la apropiación con preguntas a una muestra del personal y registrar la evaluación.'
+      : 'Elaborar o actualizar el documento o soporte exigido, aprobarlo, socializarlo con el personal y demostrar su aplicación.';
+    var faltan = (r.a && r.a.pts) ? p.crit.filter(function (_, i) { return r.a.pts[i] === false; }) : [];
+    return (faltan.length ? 'Atender los puntos críticos no cumplidos: ' + faltan.join('; ') + '. ' : '') + base;
+  }
+
+  // ---------- REPS: cruce de Prestadores, Servicios y Capacidad instalada ----------
+  var REPS_MAP = { '328': 'CE_GEN', '325': 'CE_GEN', '312': 'CE_GEN', '320': 'CE_GIN', '1102': 'URG', '129': 'HOS', '204': 'CIR', '1101': 'PAR', '110': 'UCI', '108': 'UCIN', '105': 'NEO', '120': 'NEO', '385': 'NEO' };
+  var REPS_OMIT = ['Profesional Independiente'];
+  function nrm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+  function table(rows, need) {
+    var hi = -1, idx = null;
+    for (var i = 0; i < Math.min(rows.length, 15) && hi < 0; i++) {
+      var r = rows[i] || [], m = {}; r.forEach(function (c, j) { if (c != null) m[nrm(c)] = j; });
+      if (need.every(function (n) { return m[n] != null; })) { hi = i; idx = m; }
+    }
+    if (hi < 0) return null;
+    return { rows: rows.slice(hi + 1).filter(function (r) { return r && r.length; }), c: function (r, n) { var j = idx[n]; return j == null ? '' : (r[j] == null ? '' : String(r[j]).trim()); } };
+  }
+  function repsBuild(P, S, C) {
+    var tp = table(P, ['codigo_habilitacion', 'nombre_prestador']), ts = table(S, ['codigo_habilitacion', 'numero_sede', 'serv_codigo']), tc = C ? table(C, ['codigo_habilitacion', 'numero_sede']) : null;
+    if (!tp) throw new Error('El archivo de Prestadores no tiene las columnas codigo_habilitacion y nombre_prestador.');
+    if (!ts) throw new Error('El archivo de Servicios no tiene las columnas codigo_habilitacion, numero_sede y serv_codigo.');
+    var pre = {}, corte = '';
+    tp.rows.forEach(function (r) { var k = tp.c(r, 'codigo_habilitacion'); if (!k) return; pre[k] = { n: tp.c(r, 'nombre_prestador'), nit: tp.c(r, 'nits_nit') + (tp.c(r, 'dv') ? '-' + tp.c(r, 'dv') : ''), cl: tp.c(r, 'clpr_nombre'), nat: tp.c(r, 'naju_nombre'), venc: tp.c(r, 'fecha_vencimiento'), mail: tp.c(r, 'email') }; corte = corte || tp.c(r, 'fecha_corte_reps'); });
+    var sedes = {}, CXN = { BAJA: 1, MEDIANA: 2, ALTA: 3 };
+    ts.rows.forEach(function (r) {
+      var k10 = ts.c(r, 'codigo_habilitacion'); if (!k10) return;
+      var ns = ts.c(r, 'numero_sede'); ns = ('00' + ns.replace(/\D/g, '')).slice(-2);
+      var id = k10 + ns, sc = ts.c(r, 'serv_codigo').replace(/\.0+$/, ''), code = REPS_MAP[sc] || '', cl = ts.c(r, 'clpr_nombre'), cx = CXN[ts.c(r, 'complejidades').toUpperCase()] || 0;
+      var s = sedes[id] || (sedes[id] = { id: id, k10: k10, ns: ns, nom: ts.c(r, 'sede_nombre'), dir: ts.c(r, 'direccion'), tel: ts.c(r, 'telefono'), mail: ts.c(r, 'email'), cl: cl, f: {}, cxR: 0, cxG: 0, sv: [], ruta: false });
+      if (code) { s.f[code] = true; if (REPS_OMIT.indexOf(cl) < 0) s.ruta = true; if (code !== 'CE_GEN') s.cxR = Math.max(s.cxR, cx); else s.cxG = Math.max(s.cxG, cx); }
+      s.sv.push([sc, ts.c(r, 'serv_nombre'), ts.c(r, 'complejidades')]);
+    });
+    if (tc) tc.rows.forEach(function (r) { var id = tc.c(r, 'codigo_habilitacion') + ('00' + tc.c(r, 'numero_sede').replace(/\D/g, '')).slice(-2), s = sedes[id]; if (!s) return; if (tc.c(r, 'coca_codigo').replace(/\.0+$/, '') === '25' && (+tc.c(r, 'cantidad') || 0) > 0) s.f.SPM = true; });
+    var out = [], todas = {};
+    Object.keys(sedes).forEach(function (id) { var s0 = sedes[id], p0 = pre[s0.k10] || {}; todas[id] = [p0.n || '', s0.nom || '', s0.cl || p0.cl || '', s0.f.PAR ? 1 : 0, (s0.f.UCIN || s0.f.NEO) ? 1 : 0, p0.nit || '']; });
+    Object.keys(sedes).forEach(function (id) {
+      var s = sedes[id]; if (!s.ruta) return;
+      var p = pre[s.k10] || {}, cx = s.cxR || s.cxG;
+      var tipo = s.f.PAR ? 2 : (s.f.CE_GEN || s.f.CE_GIN) ? 1 : -1;
+      var vv = String(p.venc || '').replace(/\D/g, ''); vv = vv.length >= 8 ? vv.slice(0, 4) + '-' + vv.slice(4, 6) + '-' + vv.slice(6, 8) : '';
+      out.push({ id: id, k10: s.k10, ns: s.ns, p: p.n || '(prestador sin registro)', nit: p.nit || '', cl: s.cl || p.cl || '', nat: p.nat || '', nom: s.nom, dir: s.dir, tel: s.tel, mail: s.mail || p.mail || '', f: s.f, cx: ['Sin dato', 'Baja', 'Mediana', 'Alta'][cx], tipo: tipo, venc: vv, sv: s.sv });
+    });
+    out.sort(function (a, b) { return (a.p + ' | ' + a.nom).localeCompare(b.p + ' | ' + b.nom); });
+    return { sedes: out, todas: todas, corte: String(corte).replace(/^Fecha corte REPS:\s*/i, '').replace(/\s+/g, ' '), nPre: Object.keys(pre).length, nServ: ts.rows.length };
+  }
+  function parseCsv(text) {
+    var sep = (text.split('\n')[0].match(/;/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+    var rows = [], row = [], f = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+      else if (ch === '"') q = true; else if (ch === sep) { row.push(f); f = ''; } else if (ch === '\n') { row.push(f.replace(/\r$/, '')); rows.push(row); row = []; f = ''; } else f += ch;
+    }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  // Archivo del REPS como tabla: .xlsx, .csv o el .xls en HTML que descarga el portal
+  async function readTable(file) {
+    var u8 = new Uint8Array(await file.arrayBuffer());
+    if (typeof XLS !== 'undefined' && XLS.isOle(u8)) return XLS.read(u8);
+    if (u8[0] === 0x50 && u8[1] === 0x4b) { var sh = await H.readXlsx(u8); var best = sh[0]; sh.forEach(function (s) { if ((s.rows || []).length > (best.rows || []).length) best = s; }); return (best.rows || []).map(function (r) { return r || []; }); }
+    var text = new TextDecoder('utf-8').decode(u8); if (text.indexOf('\uFFFD') >= 0) text = new TextDecoder('windows-1252').decode(u8);
+    if (/<table/i.test(text)) {
+      var doc = new DOMParser().parseFromString(text, 'text/html'); return Array.from(doc.querySelectorAll('tr')).map(function (tr) { return Array.from(tr.children).map(function (td) { return td.textContent.trim(); }); });
+    }
+    return parseCsv(text);
+  }
+
+  // ---------- SIVIGILA: 549 (morbilidad materna extrema) y 560 (mortalidad perinatal y neonatal tardía) ----------
+  // Se guardan solo variables sin datos personales; la llave para unir cargues es una firma HMAC con clave local.
+  function xserial(v) { if (v === '' || v == null) return null; var n = +v; if (!isNaN(n) && n > 20000 && n < 80000) return n; var m = String(v).match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/); if (m) return Math.round(Date.UTC(+m[3], +m[2] - 1, +m[1]) / 86400000) + 25569; m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) + 25569; return null; }
+  function iso(n) { if (n == null) return ''; return new Date((n - 25569) * 86400000).toISOString().slice(0, 10); }
+  function pesoGrp(g) { g = +g; if (!g) return 'Sin dato'; return g < 1000 ? '< 1000 g' : g < 1500 ? '1000–1499 g' : g < 2500 ? '1500–2499 g' : g < 4000 ? '2500–3999 g' : '≥ 4000 g'; }
+  function mmeGrp(c) { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); var l = c.charAt(0), n = +c.slice(1, 3);
+    if (l === 'O' && n >= 10 && n <= 16) return 'Trastornos hipertensivos'; if (l === 'O' && (n === 20 || (n >= 43 && n <= 46) || n === 67 || n === 72 || n === 71)) return 'Hemorragia obstétrica';
+    if ((l === 'O' && (n === 85 || n === 86 || n === 75 || n === 41 || n === 23)) || (l === 'A' && (n === 40 || n === 41))) return 'Sepsis e infecciones'; if (l === 'O' && n <= 8) return 'Aborto y embarazo ectópico'; if (!c) return 'Sin dato'; return 'Otras causas'; }
+  async function hmac(keyRaw, txt) { var k = await crypto.subtle.importKey('raw', keyRaw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); var s = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(txt))); return b64(s).slice(0, 22); }
+  async function svParse(rows, keyRaw) {
+    var hi = rows.findIndex(function (r) { return r && r.indexOf('cod_eve') >= 0; }); if (hi < 0) throw new Error('El archivo no tiene la columna cod_eve del SIVIGILA.');
+    var h = {}; rows[hi].forEach(function (c, j) { if (c != null) h[String(c).trim()] = j; });
+    var g = function (r, k) { var j = h[k]; return j == null || r[j] == null ? '' : r[j]; };
+    var out = [], evs = {};
+    for (var i = hi + 1; i < rows.length; i++) {
+      var r = rows[i]; if (!r || g(r, 'cod_eve') === '') continue;
+      var ev = +g(r, 'cod_eve'); if (ev !== 549 && ev !== 560) continue;
+      var pre = String(g(r, 'cod_pre')).replace(/\.0+$/, '').replace(/\D/g, ''), sub = String(g(r, 'cod_sub')).replace(/\.0+$/, '').replace(/\D/g, '');
+      if (pre) pre = pre.padStart(10, '0'); var up = pre ? pre + (sub || '1').padStart(2, '0') : '';
+      var fdef = xserial(g(r, 'fec_def_')), fpar = xserial(g(r, 'fec_parto')), fcon = xserial(g(r, 'fec_con_'));
+      var key = await hmac(keyRaw, [ev, g(r, 'tip_ide_'), g(r, 'num_ide_'), g(r, 'año'), ev === 560 ? (g(r, 'cer_def_') || fdef || g(r, 'fec_not')) : (fcon || g(r, 'fec_not'))].join('|'));
+      var aj = String(g(r, 'ajuste_')).replace(/\.0+$/, ''), mr = String(g(r, 'marcado_repetido') || '');
+      var c = { k: key, ev: ev, a: +g(r, 'año') || null, s: +g(r, 'semana') || null, fn: iso(xserial(g(r, 'fec_not'))), up: up, un: String(g(r, 'nom_upgd') || g(r, 'nuni_modif') || '').trim(), nit: String(g(r, 'nit_upgd')).replace(/\.0+$/, ''),
+        ss: String(g(r, 'tip_ss_') || ''), ase: String(g(r, 'cod_ase_') || '').trim(), ed: +g(r, 'edad_') || null, aj: aj,
+        x: (aj === '6' || aj.toUpperCase() === 'D' || +g(r, 'excluido') === 1 || (mr && !/activo/i.test(mr))) ? 1 : 0 };
+      if (ev === 560) {
+        var en = g(r, 'edad_neo'), dias = fdef != null && fpar != null ? fdef - fpar : (en === '' ? null : +en), mo;
+        if (en === '' || en == null) mo = +g(r, 'mom_ocu') === 2 ? 'intra' : +g(r, 'mom_ocu') === 1 ? 'ante' : 'fetal';
+        else mo = dias != null && dias >= 7 ? 'tard' : 'temp';
+        Object.assign(c, { mo: mo, mc: g(r, 'mom_ocu'), pe: +g(r, 'peso') || null, pg: pesoGrp(g(r, 'peso')), eg: +g(r, 'eda_ges') || null, dv: dias, fp: iso(fpar), fd: iso(fdef) });
+      } else {
+        var rem = +g(r, 'pte_remtda') === 1, ir = String(g(r, 'codinst_r1')).replace(/\.0+$/, '').replace(/\D/g, '');
+        Object.assign(c, { cp: String(g(r, 'caus_princ') || '').trim(), cg: mmeGrp(g(r, 'caus_princ')), cr: +g(r, 'ttl_criter') || 0, rm: rem ? 1 : 0, ir: ir ? ir.padStart(12, '0') : '', dh: +g(r, 'dias_hospi') || 0, sg: +g(r, 'sem_ges_') || null });
+      }
+      out.push(c); evs[ev] = 1;
+    }
+    var sem = {}; out.forEach(function (c) { var k = c.ev; var v = (c.a || 0) * 100 + (c.s || 0); if (!sem[k] || v > sem[k]) sem[k] = v; });
+    return { cases: out, evs: Object.keys(evs).map(Number), ult: sem };
+  }
+  // Cruce por sede (UPGD) y prestador con el REPS
+  function svCross(cases, rp, f) {
+    f = f || {}; var by = {}, todas = (rp && rp.todas) || {}, ruta = {}; (rp && rp.sedes || []).forEach(function (s) { ruta[s.id] = s; });
+    cases.forEach(function (c) {
+      if (c.x) return; if (f.a && c.a !== +f.a) return; if (f.s1 && c.s < +f.s1) return; if (f.s2 && c.s > +f.s2) return;
+      var o = by[c.up] || (by[c.up] = { up: c.up, k10: c.up.slice(0, 10), un: c.un, nit: c.nit, m560: 0, ante: 0, intra: 0, temp: 0, tard: 0, fetal: 0, p1000: 0, babies: {}, m549: 0, rem: 0, crit3: 0, causas: {}, ss: {}, ase: {} });
+      if (c.ev === 560) { o.m560++; o[c.mo] = (o[c.mo] || 0) + 1; if (c.pe && c.pe < 1000) o.p1000++; var bk = c.pg + '|' + c.mo; o.babies[bk] = (o.babies[bk] || 0) + 1; }
+      else { o.m549++; if (c.rm) o.rem++; if (c.cr >= 3) o.crit3++; o.causas[c.cg] = (o.causas[c.cg] || 0) + 1; }
+      o.ase[c.ase || 'Sin dato'] = (o.ase[c.ase || 'Sin dato'] || 0) + 1;
+    });
+    // sedes con parto habilitado sin notificación (posible silencio epidemiológico)
+    (rp && rp.sedes || []).forEach(function (s) { if (s.f.PAR && !by[s.id]) by[s.id] = { up: s.id, k10: s.k10, un: s.p + ' – ' + s.nom, nit: s.nit, m560: 0, ante: 0, intra: 0, temp: 0, tard: 0, fetal: 0, p1000: 0, babies: {}, m549: 0, rem: 0, crit3: 0, causas: {}, ss: {}, ase: {} }; });
+    var list = Object.keys(by).map(function (k) {
+      var o = by[k], t = todas[k], s = ruta[k], al = [];
+      o.enReps = !!t || !!s; o.local = k.slice(0, 5) === '47001';
+      o.prest = s ? s.p : t ? t[0] : o.un; o.sede = s ? s.nom : t ? t[1] : ''; o.par = s ? !!s.f.PAR : t ? !!t[3] : false; o.neo = s ? !!(s.f.UCIN || s.f.NEO) : t ? !!t[4] : false; o.ruta = !!s; o.venc = s ? s.venc : '';
+      if (!o.local) al.push('UPGD de otro municipio');
+      else if (!o.enReps) al.push('La UPGD no está en el REPS cargado: verificar cierre, cambio de código o novedad');
+      if (o.enReps && o.intra && !o.par) al.push('Muertes fetales intraparto sin atención del parto habilitada en la sede');
+      if (o.enReps && (o.temp + o.tard) && !o.par && !o.neo) al.push('Muertes neonatales sin parto ni servicio neonatal habilitado en la sede');
+      if (o.par && !o.m560 && !o.m549) al.push('Sede con atención del parto sin notificación de 560 ni 549 en el periodo: verificar silencio epidemiológico');
+      if (o.m549 && o.m560 === 0 && o.par) {} 
+      if (o.venc && o.venc < new Date().toISOString().slice(0, 10)) al.push('Inscripción en el REPS vencida');
+      o.al = al; return o;
+    });
+    list.sort(function (a, b) { return (b.m560 - a.m560) || (b.m549 - a.m549) || String(a.prest).localeCompare(String(b.prest)); });
+    var ase = {}; cases.forEach(function (c) { if (c.x || (f.a && c.a !== +f.a) || (f.s1 && c.s < +f.s1) || (f.s2 && c.s > +f.s2)) return; var k = c.ase || 'Sin dato'; var o = ase[k] || (ase[k] = { ase: k, m560: 0, m549: 0, ante: 0, intra: 0, temp: 0, tard: 0 }); if (c.ev === 560) { o.m560++; o[c.mo] = (o[c.mo] || 0) + 1; } else o.m549++; });
+    return { sedes: list, ase: Object.keys(ase).map(function (k) { return ase[k]; }).sort(function (a, b) { return (b.m560 + b.m549) - (a.m560 + a.m549); }) };
+  }
+
+  // ---------- Hoja de información previa → visita (compartido por aplicador y administrador) ----------
+  function fnv(s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function xlDate(v) {
+    if (v == null || v === '') return '';
+    if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);
+    var s = String(v).trim(), m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/); if (m) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    var m2 = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m2 ? m2[0] : s;
+  }
+  function hojaSedes(rows) { // hoja oculta REPS de la plantilla
+    if (!rows || !rows.length) return [];
+    return rows.slice(1).filter(function (r) { return r && r[0]; }).map(function (r) {
+      var f = {}; String(r[11] || '').split('|').forEach(function (c) { if (c) f[c] = true; });
+      return { id: String(r[0]).replace(/\D/g, ''), k10: String(r[1]).replace(/\D/g, ''), p: String(r[2] || ''), nit: String(r[3] || ''), nom: String(r[4] || ''), dir: String(r[5] || ''), tel: String(r[6] || ''), mail: String(r[7] || ''), cx: String(r[9] || 'Sin dato'), f: f, tipo: f.PAR ? 2 : (f.CE_GEN || f.CE_GIN) ? 1 : -1, sv: String(r[12] || '').split('; ').filter(Boolean).map(function (x) { return ['', x, '']; }) };
+    });
+  }
+  var IVE_ROWS = { 'IVE farmacológica': 'IVE_F', 'IVE por aspiración': 'IVE_I', 'IVE por dilatación': 'IVE_D', 'IVE con inducción': 'IVE_A' };
+  function nrm2(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
+  // by: {nombreHoja: filas}; sedesExt: sedes del REPS de la app (opcional). Devuelve los datos de la visita.
+  function fromHoja(by, sedesExt) {
+    var d = by['1_Datos']; if (!d) throw new Error('El archivo no es la hoja de información previa (falta la hoja 1_Datos).');
+    var row = function (lab) { return d.find(function (r) { return r && nrm2(r[0]).indexOf(nrm2(lab)) === 0; }); }, g = function (lab) { var r = row(lab); return r && r[1] != null ? String(r[1]).trim() : ''; };
+    var sedes = (sedesExt && sedesExt.length ? sedesExt : []).slice(), hs = hojaSedes(by['REPS']);
+    hs.forEach(function (s) { if (!sedes.some(function (x) { return x.id === s.id; })) sedes.push(s); });
+    var of = function (k10) { return sedes.filter(function (x) { return x.k10 === k10; }).sort(function (a, b) { return a.id.localeCompare(b.id); }); };
+    var v = { ent: {}, serv: {}, cx: 'Baja', tipo: 1, lists: {}, univ: [{}, {}, {}, {}, {}, {}, {}], sedes: [], msgs: [] }, e = v.ent;
+    var tipoEnt = g('Tipo de entidad'), cod = (g('Código de sede que no aparece') || g('Código de habilitación')).replace(/\D/g, '');
+    var pres = g('Prestador'), k10 = ((pres.match(/\[(\d{10})\]/) || [])[1]) || g('Código del prestador').replace(/\D/g, '').slice(0, 10);
+    var sel = [];
+    if (/eapb/i.test(tipoEnt)) { v.tipo = 0; e.tipoEnt = 'EAPB'; e.nombre = g('Nombre de la entidad'); e.nit = g('NIT – solo') || g('NIT'); }
+    else {
+      if (k10 && of(k10).length) {
+        var all = of(k10); (by['Sedes'] || []).slice(4, 44).forEach(function (r, i) { if (r && /^s/i.test(String(r[6] || '').trim())) { var c = String(r[1] || '').replace(/\D/g, ''), s = all.find(function (z) { return z.id === c; }) || all[i]; if (s && sel.indexOf(s) < 0) sel.push(s); } });
+        if (!sel.length) { sel = all.slice(); v.msgs.push('no se marcó ninguna sede: se tomaron las ' + all.length + ' sedes del prestador'); }
+        v.msgs.push('prestador ' + all[0].p + ' con ' + sel.length + ' de ' + all.length + ' sede' + (all.length > 1 ? 's' : ''));
+      } else if (cod) { var s1 = sedes.find(function (x) { return x.id === cod; }); if (s1) sel = [s1]; else { e.cod = cod; v.msgs.push('el código ' + cod + ' no está en el REPS: los servicios se deben marcar a mano'); } }
+      if (sel.length) {
+        var s0 = sel[0]; e.k10 = s0.k10; v.sedes = sel.map(function (x) { return x.id; });
+        Object.assign(e, { tipoEnt: 'IPS', nombre: s0.p, nit: s0.nit, cod: sel.map(function (x) { return x.id; }).join(', '), sede: sel.map(function (x) { return x.nom; }).join('; '), dir: sel.map(function (x) { return x.dir; }).filter(Boolean).join('; '), mun: 'Santa Marta (D.T.C.H.)', tel: s0.tel, correo: s0.mail });
+        sel.forEach(function (x) { Object.keys(x.f).forEach(function (c) { if (D.serv.some(function (sv) { return sv.c === c; })) v.serv[c] = true; }); });
+        var mx = Math.max.apply(null, sel.map(function (x) { return RK[x.cx] || 0; })); v.cx = ['Baja', 'Baja', 'Mediana', 'Alta'][mx] || 'Baja';
+        v.repsSv = [].concat.apply([], sel.map(function (x) { return x.sv.map(function (z) { return [z[0], z[1] + (sel.length > 1 ? ' – ' + x.nom : ''), z[2]]; }); }));
+      }
+      Object.keys(IVE_ROWS).forEach(function (lab) { if (/^s/i.test(g(lab))) v.serv[IVE_ROWS[lab]] = true; });
+      if (/^n/i.test(g('¿Realiza interrupción'))) Object.keys(IVE_ROWS).forEach(function (k) { delete v.serv[IVE_ROWS[k]]; });
+      if (/^s/i.test(g('¿Realiza interrupción')) && !Object.keys(IVE_ROWS).some(function (k) { return v.serv[IVE_ROWS[k]]; })) v.msgs.push('dice que realiza IVE pero no marcó el método');
+      v.tipo = v.serv.PAR ? 2 : 1;
+    }
+    var reg = g('Regímenes'); v.regimen = /ambos/i.test(reg) ? 'Ambos' : /contrib/i.test(reg) ? 'Contributivo' : /subsid/i.test(reg) ? 'Subsidiado' : 'Ambos';
+    [['contNombre', 'Nombre del responsable'], ['contCargo', 'Cargo del responsable'], ['contCorreo', 'Correo del responsable'], ['contTel', 'Teléfono del responsable']].forEach(function (p) { var x = g(p[1]); if (x) e[p[0]] = x; });
+    var de = xlDate((row('Periodo evaluado – desde') || [])[1]), ha = xlDate((row('Periodo evaluado – hasta') || [])[1]); if (de) v.desde = de; if (ha) v.hasta = ha;
+    var nl = 0, sig = [e.cod || e.nombre || ''];
+    for (var i = 0; i < 7; i++) {
+      var nm = Object.keys(by).find(function (k) { return k.indexOf('L' + (i + 1) + '_') === 0; }); if (!nm) continue;
+      var out = []; by[nm].slice(2).forEach(function (r) { if (!r || r[1] == null || String(r[1]).trim() === '') return; out.push({ id: String(r[1]).trim(), reg: String(r[2] || '').trim().toUpperCase().charAt(0), fecha: xlDate(r[3]), ex: (r.slice(4) || []).map(function (x) { return x == null ? '' : String(x); }) }); });
+      if (out.length) { v.lists[i] = out; nl += out.length; v.univ[i] = { C: out.filter(function (x) { return x.reg === 'C'; }).length, S: out.filter(function (x) { return x.reg !== 'C'; }).length }; sig.push(i + ':' + out.map(function (x) { return x.id; }).join(',')); }
+    }
+    v.nCasos = nl; v.firma = fnv(sig.join('|')); v.seedRnd = v.firma;
+    return v;
+  }
+
+  return { fromHoja: fromHoja, fnv: fnv, svParse: svParse, svCross: svCross, pesoGrp: pesoGrp, init: init, points: points, effServ: effServ, effCx: effCx, applicable: applicable, hcSheets: hcSheets, sample: sample, selectCases: selectCases, routes: routes, seedOf: seedOf, sealSeed: sealSeed, openSeed: openSeed, newPin: newPin,
+    consolidate: consolidate, plan: plan, hcVal: hcVal, repsBuild: repsBuild, readTable: readTable, parseCsv: parseCsv, addDays: addDays, itemMin: itemMin, TIPOS_CORTOS: TIPOS_CORTOS, SAMPLE_ITEM: SAMPLE_ITEM, esc: esc, get D() { return D; } };
+})();
+if (typeof module !== 'undefined') module.exports = IVC;
+
+</script>
+<script>
+{
+const IVD = IVC.init({"comps": [{"c": "C01", "n": "1. Gestión de la ruta y aseguramiento"}, {"c": "C02", "n": "2. Atención preconcepcional y anticoncepción"}, {"c": "C03", "n": "3. Control prenatal"}, {"c": "C04", "n": "4. Atenciones complementarias (curso, nutrición, odontología, lactancia)"}, {"c": "C05", "n": "5. Atención del parto, puerperio y egreso seguro"}, {"c": "C06", "n": "6. Recién nacido"}, {"c": "C07", "n": "7. Interrupción voluntaria del embarazo (IVE) – acceso y resultado"}, {"c": "C08", "n": "8. Vigilancia en salud pública, MME y mortalidad materna"}, {"c": "C09", "n": "9. Enfoque diferencial, intercultural y violencias"}, {"c": "C10", "n": "10. Transmisión materno infantil (VIH, sífilis, hepatitis B)"}, {"c": "C11", "n": "11. Estándares de habilitación para IVE (lista de verificadores)"}, {"c": "C12", "n": "12. Servicios materno-perinatales habilitados e interdependencias (Res. 3100/2019)"}, {"c": "C13", "n": "13. Referencia y contrarreferencia"}], "perf": [{"p": "P1", "n": "Médico(a) auditor o referente de salud materna", "f": "Valida criterio clínico: riesgo, paraclínicos, tratamientos, indicación de remisión y cesárea."}, {"p": "P2", "n": "Enfermero(a) profesional referente materno-perinatal", "f": "Audita HC de control prenatal, preconcepción, puerperio, curso de preparación, insumos de consulta."}, {"p": "P3", "n": "Profesional de aseguramiento / contratación", "f": "Revisa contratos, red, autorizaciones, cohorte, reportes de la EAPB."}, {"p": "P4", "n": "Profesional de vigilancia en salud pública (SIVIGILA)", "f": "Verifica notificación, MME, mortalidad materna, unidades de análisis y planes de mejora."}, {"p": "P5", "n": "Profesional de calidad / prestación de servicios (habilitación)", "f": "Verifica habilitación, THS, ISABEL, cruces con verificadores."}, {"p": "P6", "n": "Referente SSR / Psicología o Trabajo social", "f": "Verifica IVE (acceso, objeción), enfoque diferencial, violencias, participación."}, {"p": "P7", "n": "Nutricionista", "f": "Audita consulta de nutrición de la gestante y evaluación nutricional (Atalah)."}, {"p": "P8", "n": "Odontólogo(a)", "f": "Audita valoración de salud bucal de la gestante."}, {"p": "P9", "n": "Pediatra, o médico/enfermero(a) con formación neonatal", "f": "Audita atención y control del recién nacido, reanimación neonatal."}, {"p": "P10", "n": "Verificador(a) en salud – habilitación (IVE)", "f": "Profesional de la ET designado y capacitado como verificador de condiciones de habilitación (REPS), con formación en Res. 051/2023. Es el único perfil que califica el componente 11; si el equipo no lo incluye, programar visita de verificación."}], "crit": {"Crítico": {"peso": 3, "umbral": 1, "plazo": 15}, "Mayor": {"peso": 2, "umbral": 0.9, "plazo": 30}, "Menor": {"peso": 1, "umbral": 0.8, "plazo": 60}}, "sem": {"verde": 0.9, "amarillo": 0.7}, "serv": [{"c": "CE_GEN", "n": "Consulta externa general (medicina / enfermería)", "ap": [false, true, true]}, {"c": "CE_GIN", "n": "Consulta externa especializada (ginecobstetricia)", "ap": [false, true, true]}, {"c": "URG", "n": "Urgencias", "ap": [false, false, true]}, {"c": "SPM", "n": "Sala de procedimientos menores", "ap": [false, true, true]}, {"c": "PAR", "n": "Atención del parto (preparto, parto y recuperación)", "ap": [false, false, true]}, {"c": "HOS", "n": "Hospitalización (obstetricia / puerperio)", "ap": [false, false, true]}, {"c": "CIR", "n": "Cirugía (obstétrica / ginecológica, cesárea)", "ap": [false, false, true]}, {"c": "UCI", "n": "Cuidado intensivo adultos", "ap": [false, false, true]}, {"c": "UCIN", "n": "Cuidado intensivo neonatal", "ap": [false, false, true]}, {"c": "IVE_F", "n": "IVE farmacológica", "ap": [false, true, true]}, {"c": "IVE_I", "n": "IVE por aspiración (AMEU / AEU, hasta ~15 sem.)", "ap": [false, true, true]}, {"c": "IVE_D", "n": "IVE por dilatación y evacuación (> 15 sem.)", "ap": [false, true, true]}, {"c": "IVE_A", "n": "IVE con inducción de asistolia fetal", "ap": [false, false, true]}], "cmax": ["Baja", "Mediana", "Alta"], "items": [{"c": "GES-01", "comp": "C01", "mom": "Cohorte de gestantes", "cr": "[EAPB] (*) Base nominal de gestantes con clasificación de riesgo, fecha probable de parto e IPS asignada; (*) reportada semanalmente a la ET con calidad del dato (completa y concordante con la HC de la muestra).", "sop": "Últimas 4 cohortes enviadas; cotejar contra su HC la muestra calculada en 2_MUESTRA (mínimo 10) con las hojas COHORTE_ACTUAL y MUESTRA_HC; comparar además lo reportado en el formulario semanal (CRUCE_VISITA). CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Plan PARE MM 2026, acción 3.3 (plan territorial, no es norma). Los campos «fecha probable de parto» e «IPS asignada» son criterio de la Herramienta.", "k": "Mayor", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "GES-02", "comp": "C01", "mom": "Contratación", "cr": "[EAPB] (*) Acuerdos de voluntades con IPS de la red materno perinatal con contenido mínimo: objeto, población, servicios habilitados, RIAMP completa, guías, nota técnica, tarifas y modalidad de pago. Además (si falta, se anota como observación): Los acuerdos incluyen anticoncepción post evento obstétrico y garantizan consulta, toma de muestras y dispensación en el mismo lugar de atención o de residencia. Además (si falta, se anota como observación): Si la EAPB ofrece telemedicina: modalidad habilitada en REPS y atenciones de la RIAMP realizadas por esa vía (NA si no ofrece).", "sop": "Muestra de contratos (ver hoja 2_MUESTRA) cotejada contra el listado de IPS de la red. Revise también: Contratos y verificación de 5 gestantes atendidas. Contratos con modalidad habilitada; atenciones realizadas. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "D. 441/2022 (según lista unificada); Res. 3280/2018; D. 780/2016 art. 2.5.3.4.7.3; PARE 1.1; Ley 1419/2010; Res. 2654/2019", "k": "Mayor", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "GES-04", "comp": "C01", "mom": "Acceso", "cr": "[EAPB] (*) La EAPB no exige autorización previa a la gestante para control prenatal, urgencias, parto, laboratorio ni ecografía; (*) la instrucción a su red lo dice por escrito; las PQRS por barreras del último semestre tienen respuesta.", "sop": "1) Pedir el procedimiento de autorizaciones: la RIAMP gestacional no exige autorización previa. 2) Pedir la circular o instrucción vigente a la red. 3) Pedir la matriz de PQRS por barreras en gestantes del último semestre y comprobar la respuesta. 4) Tomar 10 gestantes de la base nominal (GES-01) y confirmar que no tuvieron autorización como requisito. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "D. 780/2016 art. 2.5.3.4.7.4", "k": "Crítico", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "GES-05", "comp": "C01", "mom": "Red de prestación", "cr": "[EAPB] (*) Contratos vigentes con IPS de mediana y alta complejidad con servicio obstétrico, UCI adulto y neonatal; red funcional de emergencia obstétrica definida por acto administrativo de la ET. Además (si falta, se anota como observación): Contratación de hogares de paso y transporte intermunicipal para gestantes de zonas rurales dispersas y población indígena (NA si no aplica).", "sop": "Contratos, mapa de red y acto administrativo refrendado (la capacidad de respuesta clínica se evalúa con ISABEL). Revise también: Contratos u órdenes de servicio; base de usuarias beneficiadas. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Lineam. 4.9; PARE 4.1; Lineam. 6.2.2", "k": "Crítico", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "GES-08", "comp": "C01", "mom": "Información a la usuaria", "cr": "[EAPB] (*) La EAPB divulga a las gestantes afiliadas su red ambulatoria y hospitalaria (directorio) y la mantiene actualizada.", "sop": "1) Ver la página web, la línea de atención y un punto de atención: directorio de IPS para control prenatal, parto y urgencias. 2) Comprobar que la fecha de actualización es reciente (último semestre). 3) Pedir una pieza o mensaje enviado a gestantes. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "ENT", "perf": "P2", "norma": "PARE 3.1", "k": "Menor", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "GES-09", "comp": "C01", "mom": "Provisión de MAC", "cr": "[IPS] Métodos anticonceptivos modernos (incluida larga duración) disponibles y suficientes en la IPS; sin desabastecimiento en el último trimestre.", "sop": "Inventario físico, kárdex y registro de entregas.", "met": "OBS", "perf": "P2", "norma": "Res. 3280/2018; PARE 1.1", "k": "Mayor", "ap": [false, true, true], "serv": "", "cmin": ""}, {"c": "GES-10", "comp": "C01", "mom": "Demanda inducida", "cr": "[EAPB] (*) La EAPB hace búsqueda activa de gestantes inasistentes al control prenatal, con registro de contacto; (*) garantiza agenda de ginecobstetricia para las gestantes con riesgo (no emergencia).", "sop": "1) Pedir la base de gestantes inasistentes y los registros de llamada o visita de 5 casos. 2) Pedir la base nominal de gestantes con riesgo (GES-01) y el reporte de oportunidad de la cita con ginecobstetricia. 3) Revisar 5 casos: fecha de la remisión, fecha de la cita y tiempo transcurrido. La contrarreferencia caso por caso se verifica en la IPS y el proceso general en REF-01. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P2", "norma": "Lineam. cap. 2 (gestión de la demanda inducida) y 4.3 (inasistencia al control prenatal); Lineam. 4.3.6.1.3", "k": "Mayor", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "GES-12", "comp": "C01", "mom": "Talento humano", "cr": "[IPS] (*) Los profesionales que realizan control prenatal cumplen el perfil: medicina o enfermería; controles de semanas 36, 38 y 40 por médico. Además (si falta, se anota como observación): Plan de capacitación anual al THS en RIAMP, derechos sexuales y reproductivos y atención libre de violencia, con listados y evaluación.", "sop": "Cuadros de turno, agenda y hojas de vida de una muestra de profesionales. Revise también: Plan, listados de asistencia, certificados y evaluación. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P5", "norma": "Lineam. 4.3.2; Lineam. cap. 2 (fortalecimiento de capacidades del talento humano en derechos y conductas proscritas)", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "GES-13", "comp": "C01", "mom": "Reporte de información", "cr": "[EAPB] (*) Reporte oportuno de indicadores Res. 256/2016, Res. 4505 y tablero del Anexo 12; planes de mejora de los indicadores en rojo. Además (si falta, se anota como observación): participación y reporte en las mesas del PARE MM con cumplimiento de compromisos; redes comunitarias que realizan demanda inducida.", "sop": "Últimos reportes y planes de mejora. Revise también: Actas de mesas del último trimestre; seguimiento de compromisos. Revise también: Plan de trabajo, actas y gestantes canalizadas. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Res. 256/2016; Lineam. Anexo 12; PARE 6.1; PARE 2.1", "k": "Menor", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "GES-16", "comp": "C01", "mom": "Cruce ISABEL", "cr": "[IPS] Instrumento ISABEL aplicado en el periodo a la IPS, con plan de mejora institucional en seguimiento. SOLO se verifica existencia, resultado y avance; los ítems de emergencia obstétrica NO se re-evalúan aquí.", "sop": "Informe ISABEL vigente y plan de mejora con seguimiento.", "met": "DOC", "perf": "P5", "norma": "PARE 4.2 (producto ISABEL)", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "PRE-01", "comp": "C02", "mom": "Oferta preconcepcional", "cr": "[IPS] Servicio de atención preconcepcional con agenda disponible, profesionales de medicina/enfermería y duración mínima (30 min inicial, 20 min control).", "sop": "Agenda, tiempos de consulta y entrevista a 1 profesional.", "met": "DOC", "perf": "P2", "norma": "Lineam. 4.1.2–4.1.3", "k": "Menor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-PRE-01", "comp": "C02", "mom": "Preconcepción", "cr": "Consulta preconcepcional inicial realizada por profesional de medicina o enfermería, con duración y profesional registrados.", "sop": "Muestra de HC – hoja 4a_HC_PRECON_AC, columna HC-PRE-01: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.1.2–4.1.3", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-PRE-02", "comp": "C02", "mom": "Preconcepción", "cr": "Anamnesis con antecedentes personales, familiares, reproductivos, psicosociales y hábitos, en el marco de derechos sexuales y reproductivos.", "sop": "Muestra de HC – hoja 4a_HC_PRECON_AC, columna HC-PRE-02: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.1.6.1", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-PRE-03", "comp": "C02", "mom": "Preconcepción", "cr": "Tamizaje de riesgo preconcepcional con la «Lista de chequeo para el tamizaje de riesgo durante la atención preconcepcional» (Anexo 1 de la Res. 3280) diligenciada en la consulta.", "sop": "Muestra de HC – hoja 4a_HC_PRECON_AC, columna HC-PRE-03: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. Anexo 1", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-PRE-04", "comp": "C02", "mom": "Preconcepción / anticoncepción", "cr": "Asesoría en anticoncepción con criterios de elegibilidad y decisión informada de la mujer registrada (incluye método reversible de larga duración).", "sop": "Muestra de HC – hoja 4a_HC_PRECON_AC, columna HC-PRE-04: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Res. 3280/2018; Lineam. 4.1.4", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-PRE-05", "comp": "C02", "mom": "Anticoncepción", "cr": "Cuando la mujer lo elige, el método anticonceptivo fue suministrado/dispensado el mismo día o en el mismo lugar de atención.", "sop": "Muestra de HC – hoja 4a_HC_PRECON_AC, columna HC-PRE-05: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Res. 3280/2018; D. 780/2016 art. 2.5.3.4.7.3", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-PRE-06", "comp": "C02", "mom": "Preconcepción", "cr": "Mujer con intención reproductiva con ácido fólico formulado en los 3 meses previos a la gestación (4 mg si alto riesgo de defecto del tubo neural).", "sop": "Muestra de HC – hoja 4a_HC_PRECON_AC, columna HC-PRE-06: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.3.6 (suplementación)", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-PRE-07", "comp": "C02", "mom": "Preconcepción", "cr": "Tamizajes pertinentes (citología, ITS) y esquema de vacunación verificado o aplicado.", "sop": "Muestra de HC – hoja 4a_HC_PRECON_AC, columna HC-PRE-07: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.1.6", "k": "Menor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-PRE-08", "comp": "C02", "mom": "Preconcepción", "cr": "Mujer con riesgo identificado remitida (psicología, nutrición, odontología, ginecología/medicina interna) con seguimiento de la remisión.", "sop": "Muestra de HC – hoja 4a_HC_PRECON_AC, columna HC-PRE-08: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.1.5", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "CPN-01", "comp": "C03", "mom": "Oportunidad", "cr": "[EAPB] (*) La EAPB mide mensualmente la oportunidad de asignación de la primera cita de control prenatal de sus afiliadas; (*) analiza y actúa frente al incumplimiento.", "sop": "1) Pedir el reporte de oportunidad de los 3 últimos meses por IPS de la red. 2) Comparar con la fecha de captación en la base nominal (GES-01) en 5 casos. 3) Pedir el análisis y las acciones frente a las IPS con demora. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Res. 3280/2018", "k": "Menor", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "CPN-03", "comp": "C03", "mom": "Pruebas en el punto de atención", "cr": "[IPS] (*) Pruebas rápidas de VIH y sífilis y penicilina benzatínica disponibles en el punto de atención de control prenatal. Además (si falta, se anota como observación): Consultorio de control prenatal con tensiómetro, cinta métrica, balanza, tallímetro, Doppler/fetoscopio y gestograma funcionales y calibrados.", "sop": "Observación; inventario y vencimientos. Revise también: Observación directa y hojas de vida/calibración de equipos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P1", "norma": "Lineam. 4.3.6.1.3; Lineam. 4.3.7", "k": "Crítico", "ap": [false, true, true], "serv": "", "cmin": ""}, {"c": "HC-CPN-01", "comp": "C03", "mom": "Control prenatal", "cr": "Primera consulta prenatal / inscripción antes de la semana 10 de gestación (calcular con FUM o ecografía).", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-01: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Res. 3280/2018; Lineam. 4.3.6.1", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-02", "comp": "C03", "mom": "Control prenatal", "cr": "Primera consulta por medicina o enfermería con asesoría sobre opciones del embarazo, incluida información sobre el derecho a la IVE (C-355/2006).", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-02: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.3.6.1.1", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-03", "comp": "C03", "mom": "Control prenatal", "cr": "Anamnesis completa; edad gestacional por FUM/ecografía y fecha probable de parto calculadas.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-03: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.3.6.1.2", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-04", "comp": "C03", "mom": "Control prenatal", "cr": "Examen físico completo en cada control: peso, talla, IMC, tensión arterial, altura uterina y fetocardia según edad gestacional; estado nutricional (Atalah).", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-04: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.3.6; Anexo 8", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-05", "comp": "C03", "mom": "Control prenatal", "cr": "Riesgo biológico y psicosocial clasificado (p. ej. Herrera y Hurtado, Anexo 2) y plan integral de cuidado documentado.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-05: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.3.6.1.3; Anexo 2", "k": "Crítico", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-06", "comp": "C03", "mom": "Control prenatal", "cr": "Gestante con riesgo biopsicosocial o patología remitida a ginecobstetricia: causa de la remisión consignada, IPS receptora definida, atendida por especialista con plan definido y contrarreferencia (resumen y plan) archivada en la HC, con retorno al control prenatal.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-06: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.3.6 y Anexo 3; Dec. 780/2016 art. 2.5.3.2.16", "k": "Crítico", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-07", "comp": "C03", "mom": "Control prenatal", "cr": "Paraclínicos completos y oportunos para el trimestre: urocultivo, hemograma y hemoclasificación, glicemia, HBsAg, rubéola/toxoplasma según estatus, citología si aplica, ecografía 10+6 a 13+6.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-07: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.3.6.1.2", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-08", "comp": "C03", "mom": "Control prenatal", "cr": "Asesoría y prueba rápida de VIH ofrecida, con resultado entregado y registrado en el trimestre.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-08: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.3.6.1.2", "k": "Crítico", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-09", "comp": "C03", "mom": "Control prenatal", "cr": "Prueba treponémica rápida realizada; si es reactiva, penicilina benzatínica 2.400.000 UI el mismo día y manejo de contactos.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-09: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.3.6.1.3", "k": "Crítico", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-10", "comp": "C03", "mom": "Control prenatal", "cr": "Ácido fólico, hierro (si Hb ≤ 14 g/dL) y calcio 1.200 mg/día desde semana 14 formulados y entregados.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-10: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.3.6", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-11", "comp": "C03", "mom": "Control prenatal", "cr": "Esquema verificado y aplicado: Td/Tdap e influenza según antecedente vacunal.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-11: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.3.6", "k": "Menor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-12", "comp": "C03", "mom": "Control prenatal", "cr": "Signos de alarma explicados y registrados (incl. preeclampsia), con educación en lactancia, derechos y anticoncepción.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-12: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.3.6; 5.1", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-13", "comp": "C03", "mom": "Control prenatal", "cr": "Controles mensuales hasta la semana 36 y luego cada 15 días; controles de semanas 36, 38 y 40 realizados por médico.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-13: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.3.2; 4.3.5", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "CMP-01", "comp": "C04", "mom": "Curso de preparación", "cr": "[IPS] (*) Curso de preparación para la maternidad y la paternidad (mínimo 7 sesiones de 60–90 min) liderado por enfermería con equipo interdisciplinario, incluyendo signos de alarma. Además (si falta, se anota como observación): Valoración odontológica de la gestante por odontólogo(a) con auxiliar de salud oral (mínimo 2 consultas). Además (si falta, se anota como observación): Consulta de nutrición y dietética (30 min) con evaluación Atalah, plan nutricional y seguimiento. Además (si falta, se anota como observación): Consejería en lactancia materna a las gestantes, con ficha de observación de la técnica (Anexo 9).", "sop": "Programación, contenidos, listas de asistencia y entrevista a 3 gestantes. Revise también: Registros odontológicos de 10 gestantes. Registros de 10 gestantes y agenda del nutricionista. Registros de consejería; entrevista a 3 gestantes. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P2", "norma": "Lineam. 4.4; Lineam. 4.5; Lineam. 4.6; Anexo 8; Lineam. Anexo 9", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-14", "comp": "C04", "mom": "Atenciones complementarias", "cr": "Consulta de nutrición y valoración odontológica realizadas o programadas con fecha.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-14: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.5; 4.6", "k": "Menor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-CPN-15", "comp": "C04", "mom": "Atenciones complementarias", "cr": "Gestante convocada al curso de preparación (7 sesiones) y tamizaje de salud mental / violencia registrado.", "sop": "Muestra de HC – hoja 4b_HC_CPN, columna HC-CPN-15: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.4", "k": "Menor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "PAR-01", "comp": "C05", "mom": "Talento humano del parto", "cr": "[IPS] Atención del parto de bajo riesgo por medicina, o enfermería con certificación de formación en atención de partos de baja complejidad y entrenamiento en reanimación neonatal.", "sop": "Cuadros de turno, certificados de formación de la muestra de profesionales.", "met": "DOC", "perf": "P5", "norma": "Lineam. 4.7.2; 4.10.2", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "PAR-02", "comp": "C05", "mom": "Trato digno", "cr": "[IPS] (*) Política y práctica de acompañante de elección y analgesia informada; sin conductas proscritas que configuren violencia obstétrica. Además (si falta, se anota como observación): Proporción de cesáreas del periodo medida y analizada con revisión de indicaciones.", "sop": "Protocolo y entrevista a 3 puérperas hospitalizadas. Revise también: Libro de partos, indicador y acta de análisis. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "ENT", "perf": "P6", "norma": "Lineam. cap. 2 (acompañamiento de su elección, elección de analgesia, conductas proscritas) y 4.7.5.2; Lineam. Anexo 12", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-01", "comp": "C05", "mom": "Parto", "cr": "HC de admisión con anamnesis, búsqueda de síntomas de preeclampsia, examen físico y valoración obstétrica completos; factores de riesgo identificados.", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-01: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.7.5.1", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-02", "comp": "C05", "mom": "Parto", "cr": "Partograma diligenciado durante el trabajo de parto, con vigilancia materno-fetal registrada.", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-02: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.7.5.2", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-03", "comp": "C05", "mom": "Parto", "cr": "Registro de acompañante de elección y de la oferta de analgesia informada a la gestante.", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-03: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. cap. 2 y 4.7.5.2", "k": "Menor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-04", "comp": "C05", "mom": "Parto", "cr": "Si hubo cesárea: indicación médica documentada y pertinente.", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-04: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.7; MAT-19", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-05", "comp": "C05", "mom": "Puerperio inmediato", "cr": "Vigilancia de las 2 primeras horas posparto registrada: signos vitales, globo de seguridad y sangrado (no evalúa el método de cuantificación, ver ISABEL).", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-05: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.8.3", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-06", "comp": "C05", "mom": "Egreso seguro", "cr": "Asesoría y provisión efectiva de método anticonceptivo (incluye larga duración) antes del alta tras parto o aborto.", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-06: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Res. 3280/2018; PARE 1.1", "k": "Crítico", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-07", "comp": "C05", "mom": "Egreso seguro", "cr": "Egreso con educación en signos de alarma maternos y del RN, lactancia y Anexo 10 entregado.", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-07: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.8; Anexo 10", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-08", "comp": "C05", "mom": "Egreso seguro", "cr": "Antes del alta: cita de control de puerperio (primeros 5 días) y de control del RN asignadas con fecha.", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-08: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.8.4; 4.12.6", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-09", "comp": "C05", "mom": "Puerperio", "cr": "Control de puerperio por medicina/enfermería realizado dentro de los primeros 5 días; incluye tamizaje de depresión (Edinburgh, Anexo 4).", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-09: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. 4.8; Anexo 4", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "RN-02", "comp": "C06", "mom": "Control del RN", "cr": "[IPS] Agenda de control del RN con oportunidad de 3–5 días y búsqueda activa de inasistentes.", "sop": "Agenda, listado de egresos vs. controles realizados.", "met": "DOC", "perf": "P9", "norma": "Lineam. 4.12", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "RN-01", "comp": "C06", "mom": "Reanimación neonatal – disponibilidad funcional", "cr": "[IPS] En el punto de nacimiento hay equipo de reanimación neonatal completo, verificado al inicio de cada turno con registro, y personal con entrenamiento en adaptación y reanimación neonatal (idealmente vigente en soporte vital avanzado neonatal); el recién nacido lo atiende un profesional distinto del que atiende a la madre. El inventario de dotación habilitada se verifica en SRV-06; aquí solo la disponibilidad funcional.", "sop": "Observación del punto de nacimiento, registros de verificación de turno y certificados.", "met": "OBS", "perf": "P9", "norma": "Res. 3280/2018 4.10.2 y 4.10.5", "k": "Crítico", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-10", "comp": "C06", "mom": "Recién nacido", "cr": "RN con Apgar, antropometría, profilaxis (vitamina K, oftálmica) y contacto piel a piel / lactancia en la primera hora registrados.", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-10: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P9", "norma": "Lineam. 4.10.4", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-11", "comp": "C06", "mom": "Recién nacido", "cr": "Tamizajes neonatales y vacunación del RN (BCG, hepatitis B) realizados o programados antes del egreso.", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-11: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P9", "norma": "Lineam. 4.10.4", "k": "Mayor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-12", "comp": "C06", "mom": "Recién nacido", "cr": "Evaluación de la técnica de lactancia y consejería registradas antes del egreso (Anexo 9).", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-12: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P2", "norma": "Lineam. Anexo 9", "k": "Menor", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "HC-PAR-13", "comp": "C06", "mom": "Recién nacido", "cr": "Control ambulatorio del RN realizado en los primeros 5 días (ideal 3–5) por pediatría o profesional capacitado.", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-13: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P9", "norma": "Lineam. 4.12.2; 4.12.6", "k": "Mayor", "ap": [false, true, true], "serv": "CE", "cmin": ""}, {"c": "HC-PAR-14", "comp": "C06", "mom": "Recién nacido", "cr": "Si madre con VIH, sífilis o HBsAg(+): profilaxis/tratamiento del RN, fórmula láctea y seguimiento documentados (NA si no hay caso).", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-14: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P9", "norma": "Estrategia ETMI Plus (MSPS)", "k": "Crítico", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "IVE-01", "comp": "C07", "mom": "Red IVE suficiente y habilitada", "cr": "[EAPB] La EPS tiene: (*) IPS contratadas para cada tramo de edad gestacional (farmacológica hasta 12 sem., aspiración hasta 15 sem., dilatación y evacuación después de 15 sem., inducción de asistolia desde 20 sem.); (*) proveedor de medicamentos de IVE principal y alterno; (*) sedes habilitadas en REPS; modalidad de telemedicina si la ofrece.", "sop": "1) Pedir el listado de IPS de IVE por tramo y el contrato con el gestor farmacéutico. 2) Contrastar 3 IPS del listado en REPS_CRUCE (sede habilitada, complejidad y telemedicina si la ofrece). 3) CUMPLE si hay al menos una IPS por tramo (en el Distrito o con ruta escrita a otra ciudad) y proveedor principal y alterno. NO CUMPLE si falta un tramo sin ruta o una IPS del listado no está habilitada. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Res. 051/2023 arts. 9 y 14; Res. 1575/2026 (4.2.5.8); Circ. Ext. SNS 2024150000000009-5 de 2024 (C.3)", "k": "Crítico", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "IVE-02", "comp": "C07", "mom": "Derivación entre niveles y no objetores", "cr": "[EAPB] La EPS gestiona la derivación para IVE: (*) inmediata, a la IPS con capacidad según la edad gestacional o por objeción de conciencia; (*) con el trámite a su cargo y no de la usuaria; (*) con listado de prestadores o profesionales no objetores.", "sop": "1) Pedir 5 casos de derivación de IVE del periodo (de la EPS o del centro regulador). 2) En cada uno anotar fecha y hora de la solicitud, de la aceptación y del procedimiento. 3) Pedir el listado de no objetores y la ruta escrita. CUMPLE si en los 5 casos la derivación fue el mismo día o dentro de 5 días calendario con justificación, sin que la usuaria hiciera el trámite. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Res. 051/2023 arts. 11 y 14; Circ. Ext. SNS 2024150000000009-5 de 2024 (C.4); Dec. 780/2016 art. 2.5.3.2.16", "k": "Crítico", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "IVE-03", "comp": "C07", "mom": "Canal de comunicación inmediata", "cr": "[EAPB] La EPS tiene un canal de comunicación inmediata con las IPS y el gestor farmacéutico: (*) directorio vigente (actualizado en el último semestre); (*) tiempo máximo de respuesta definido y cumplido; responsable por turno, incluidas noches y fines de semana; registro de los contactos.", "sop": "1) Pedir el documento del canal y el directorio (actualizado en el último semestre). 2) Revisar 5 registros de contacto del periodo. 3) Durante la visita hacer una solicitud simulada y anotar hora de solicitud y de respuesta. CUMPLE si el directorio está vigente y la respuesta llega dentro del tiempo definido por la EPS. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Circ. Ext. SNS 2024150000000009-5 de 2024 (A.12); Res. 051/2023", "k": "Crítico", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "IVE-04", "comp": "C07", "mom": "Auditoría de adherencia y capacitación a la red", "cr": "[EAPB] La EPS audita a su red de IVE: (*) informe de auditoría del último semestre con criterios equivalentes a la historia clínica de IVE; (*) resultados coherentes con lo hallado en las IPS visitadas; plan de mejora; capacitación a la red.", "sop": "1) Pedir el informe de auditoría del último semestre a las IPS con IVE. 2) Verificar que use criterios equivalentes a HC-IVE-01 a HC-IVE-08, con resultados y plan de mejora. 3) Comparar con lo hallado en las IPS de su red visitadas. 4) Pedir plan y listados de capacitación en IVE. CUMPLE si el informe existe, usa esos criterios y no contradice lo hallado en las visitas. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Res. 051/2023 art. 14.8 y 14.9; Circ. Ext. SNS 2024150000000009-5 de 2024 (C.6)", "k": "Mayor", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "IVE-05", "comp": "C07", "mom": "Información a afiliadas y no discriminación", "cr": "[EAPB] La EPS: (*) publica información sobre la IVE (existencia, alcance, directorio de IPS por edad gestacional); (*) sus funcionarios de atención indican la ruta sin pedir requisitos; tiene estrategias contra prácticas discriminatorias.", "sop": "1) Ver en la página web, la línea de atención y un punto de atención (foto o captura) el directorio y la ruta. 2) Pedir las estrategias con evidencia (piezas, capacitaciones). 3) Preguntar a 2 funcionarios de atención al usuario adónde remiten una solicitud de IVE: deben indicar la ruta sin pedir requisitos. CUMPLE si la información está visible y actualizada y las respuestas coinciden. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P6", "norma": "Res. 051/2023 art. 14.7; Circ. Ext. SNS 2024150000000009-5 de 2024 (A.2, C.5)", "k": "Mayor", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "IVE-06", "comp": "C07", "mom": "Acceso sin barreras y oportunidad", "cr": "[EAPB] La EPS: (*) no exige autorizaciones, juntas, documentos adicionales, consultas previas, copagos ni anticoncepción como requisito; (*) garantiza atención inmediata (máximo 5 días calendario, excepcional y justificado) en los casos revisados; gestiona las PQRS de IVE.", "sop": "1) Revisar el procedimiento de autorizaciones: ninguna exigencia previa para IVE. 2) Pedir la matriz de PQRS de IVE del último semestre y su respuesta. 3) Tomar 5 casos de IVE (de la EPS o de las HC de las IPS) y anotar fecha y hora de solicitud y de procedimiento. 4) Llamada simulada: debe recibir cita o ruta inmediata. CUMPLE con 0 exigencias y 5/5 casos dentro del plazo o justificados. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Res. 051/2023 arts. 11, 14.2, 14.4 y 15; Res. 1575/2026 (4.2.2); Circ. Ext. SNS 2024150000000009-5 de 2024 (A.8, C.7)", "k": "Crítico", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "IVE-07", "comp": "C07", "mom": "Caracterización de afiliadas", "cr": "[EAPB] La EPS tiene caracterización de mujeres y personas gestantes: (*) existe y se actualizó en los últimos 12 meses; (*) incluye edad, nivel educativo, nivel socioeconómico, pertenencia étnica, identidad de género, discapacidad y zona rural o urbana.", "sop": "1) Pedir la base o el informe de caracterización. 2) Marcar las 7 variables y la fecha de actualización (máximo 12 meses). 3) Comprobar que se usa para planear la red (por ejemplo, para definir ruta de población indígena o con discapacidad). CUMPLE si están las 7 variables y la fecha vigente. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Circ. Ext. SNS 2024150000000009-5 de 2024 (C.2)", "k": "Mayor", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "HC-IVE-01", "comp": "C07", "mom": "IVE", "cr": "Consulta inicial completa: valoración integral (voluntad, edad gestacional, embarazo intrauterino, riesgos), en privacidad, detección de coerción, e información y asesoría para decidir sin juicios ni imposición (apoyo psicológico solo si lo pide); sin paraclínicos como requisito.", "sop": "En cada HC buscar: (a) edad gestacional por fecha de última menstruación o examen físico; (b) nota de privacidad o de que se atendió a solas; (c) pregunta sobre coerción o violencia; (d) información de opciones y asesoría registradas; (e) ausencia de órdenes de laboratorio o ecografía como condición (la ecografía solo si es necesaria). 1 = tiene (a) a (d) y no exige (e); 0 = falta alguno.", "met": "HC", "perf": "P1", "norma": "Res. 1575/2026 (4.2.5, 4.2.5.1, 4.2.5.2, 4.2.5.3, 4.2.5.5 a 4.2.5.7)", "k": "Mayor", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "HC-IVE-02", "comp": "C07", "mom": "IVE", "cr": "Voluntad registrada con fecha y hora, sin exigir causal, dictamen ni autorización; después de la semana 24, causal identificada y registrada con quién la certificó.", "sop": "Buscar la nota donde la persona manifiesta su decisión (fecha y hora). Hasta la semana 24 no debe haber causal, dictamen, autorización de terceros ni denuncia como condición. Después de la 24: causal de la C-355/2006 escrita y certificada por medicina o enfermería (riesgo físico, mental o social) o por psicología (riesgo mental o social). NA si ninguna HC pasa de 24 sem. (pedir casos de ese estrato).", "met": "HC", "perf": "P6", "norma": "Res. 051/2023 arts. 6, 7 y 9; Res. 1575/2026 (4.2.5.4); Sent. C-355/2006", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "HC-IVE-03", "comp": "C07", "mom": "IVE", "cr": "Consentimiento informado completo y firmado antes del procedimiento y anexo a la HC; adolescentes con autonomía progresiva sin exigir a los padres; menores de 12 años con firma de un mayor de edad y asentimiento de la niña; en discapacidad, ajustes razonables registrados.", "sop": "Abrir el formato de consentimiento: fecha anterior a la del procedimiento, firma de la persona, contenido (procedimiento, riesgos, alternativas). Adolescentes: no debe haber firma ni autorización de padres como requisito. Discapacidad: nota del ajuste razonable. NA en la parte que no aplique. Verificar el umbral de edad en el texto oficial (el texto leído menciona 12 y 14 años).", "met": "HC", "perf": "P6", "norma": "Res. 051/2023; Res. 1575/2026 (4.2.5.9); Res. 1904/2017 (según la Circular SNS 2024, D.13)", "k": "Mayor", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "HC-IVE-04", "comp": "C07", "mom": "IVE", "cr": "Procedimiento inmediato; si hubo demora, justificada en la HC y máximo 5 días calendario desde la solicitud (incluye asesoría y anticoncepción); en método farmacológico, consta la entrega del medicamento.", "sop": "Anotar fecha y hora de la solicitud y del procedimiento. 1 = el mismo día, o demora con motivo escrito y hasta 5 días calendario. Si fue farmacológico, comprobar la fecha de prescripción y de entrega del medicamento. 0 = más de 5 días o demora sin motivo.", "met": "HC", "perf": "P6", "norma": "Res. 051/2023 art. 9; Res. 1575/2026 (4.2.2); Circ. Ext. SNS 2024150000000009-5 de 2024 (A.8, A.12)", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "HC-IVE-05", "comp": "C07", "mom": "IVE", "cr": "Método acorde con la edad gestacional y la complejidad: farmacológico hasta 12 sem. (ambulatorio); aspiración o AMEU hasta 15 sem.; dilatación y evacuación después de 15 sem.; inducción de asistolia por medicina desde 20 sem.; derivación inmediata si la IPS no tiene capacidad.", "sop": "Cruzar edad gestacional con el método registrado. Revisar además: inmunoglobulina anti-D solo si el embarazo supera 12 sem. y la persona es Rh negativa; sin legrado rutinario tras el método farmacológico. Si derivó, comprobar la fecha y hora de la remisión. 0 si el método no corresponde sin justificación.", "met": "HC", "perf": "P1", "norma": "Res. 1575/2026 (4.2.5.8, 4.2.5.8.1, 4.2.5.8.2, 4.2.5.3); OMS 2022 (Abortion care guideline)", "k": "Mayor", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "HC-IVE-06", "comp": "C07", "mom": "IVE", "cr": "Si hubo objeción: remisión inmediata a un profesional o prestador no objetor, con trazabilidad (NA si no hubo).", "sop": "Buscar la nota de objeción: debe ser de un profesional individual (nombre y firma), con remisión inmediata a un no objetor y la fecha y hora de la atención posterior. 0 si la persona tuvo que buscar sola a otro prestador o si la objeción fue de la institución.", "met": "HC", "perf": "P6", "norma": "Res. 051/2023; Circ. Ext. SNS 2024150000000009-5 de 2024 (D.12)", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "HC-IVE-07", "comp": "C07", "mom": "IVE", "cr": "Asesoría anticonceptiva con libre elección y provisión antes del alta (si la persona la aceptó) sin condicionar la IVE; signos de alarma; control programado u ofrecido cuando está indicado.", "sop": "Buscar: (a) asesoría y método elegido o rechazado, con la nota de que no fue condición para la IVE; (b) entrega del método antes del alta; (c) signos de alarma entregados; (d) control programado u ofrecido (si lo indica el médico, si no se dio anticonceptivo o si lo pide la persona). 1 = (a) a (c) y (d) si aplica.", "met": "HC", "perf": "P1", "norma": "Res. 051/2023; Res. 1575/2026 (4.2.4, 4.2.5); Circ. Ext. SNS 2024150000000009-5 de 2024 (C.7, D.10)", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "HC-IVE-08", "comp": "C07", "mom": "IVE", "cr": "Enfoque diferencial cuando aplique: pueblos indígenas (información culturalmente pertinente, intérprete si la lengua materna no es el español, sin aval de autoridades tradicionales, confidencialidad), discapacidad y adolescentes (NA si no aplica).", "sop": "Identificar en la HC pertenencia étnica, discapacidad o edad. Indígena: constancia de información pertinente e intérprete si se necesitaba y ausencia de permiso de autoridad. Discapacidad: ajuste razonable. NA si no es ninguno.", "met": "HC", "perf": "P6", "norma": "Res. 051/2023 art. 10.1 (adicionado por Res. 1575/2026); Res. 1904/2017", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "VIG-01", "comp": "C08", "mom": "Notificación MME", "cr": "[EAPB] (*) La EAPB concilia con la Secretaría los casos de morbilidad materna extrema, sífilis gestacional y VIH en gestantes de sus afiliadas y hace seguimiento de cada caso. (Confirmar con el referente técnico que esta obligación corresponde a la EAPB.)", "sop": "1) Pedir el listado de casos del periodo y compararlo con SIVIGILA. 2) Comprobar en 3 casos el seguimiento registrado por la EAPB (gestión del caso, atención y desenlace). CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P4", "norma": "Protocolo MME – INS; Protocolo sífilis gestacional – INS", "k": "Crítico", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "VIG-03", "comp": "C08", "mom": "Mortalidad materna", "cr": "[EAPB] (*) La EAPB asiste a las unidades de análisis de muertes maternas de sus afiliadas y presenta el plan de acción; hace seguimiento al 100% de los planes derivados.", "sop": "1) Pedir las actas de las unidades de análisis del año con asistencia de la EAPB. 2) Pedir el plan de acción y el reporte de cumplimiento de cada caso. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P4", "norma": "PARE 6.1", "k": "Crítico", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "DIF-01", "comp": "C09", "mom": "Adecuación sociocultural", "cr": "[EAPB] (*) La EAPB garantiza en su red mediadores o intérpretes y accesibilidad para mujeres con discapacidad; articulación con parteras y medicina tradicional.", "sop": "1) Pedir el listado de mediadores e intérpretes disponibles en la red y el contrato o acuerdo. 2) Pedir la ruta de la EAPB para mujeres con discapacidad. 3) Revisar 1 caso atendido con mediador. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P6", "norma": "Lineam. 6.1; PARE 2.2", "k": "Mayor", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "DIF-03", "comp": "C09", "mom": "Violencias", "cr": "[IPS] Ruta de atención de violencias de género/sexual en gestantes con atención, notificación y seguimiento.", "sop": "Protocolo y 3 casos trazadores.", "met": "DOC", "perf": "P6", "norma": "Lineam. 4.2.5.7 y 4.3.6.1.2 (derivar a la RIAS para población con riesgo o víctima de violencia)", "k": "Mayor", "ap": [false, true, true], "serv": "", "cmin": ""}, {"c": "TMI-01", "comp": "C10", "mom": "Insumos y protocolos", "cr": "[IPS] Protocolos y disponibilidad de insumos para eliminación de la transmisión materno infantil: pruebas rápidas, penicilina benzatínica, antirretrovirales, profilaxis y fórmula láctea para RN expuesto.", "sop": "Protocolos, inventario y observación.", "met": "OBS", "perf": "P1", "norma": "Estrategia ETMI Plus (MSPS)", "k": "Crítico", "ap": [false, true, true], "serv": "", "cmin": ""}, {"c": "TMI-02", "comp": "C10", "mom": "Seguimiento de casos", "cr": "[EAPB] (*) Seguimiento nominal a gestantes con VIH, sífilis o HBsAg(+); (*) tratamiento oportuno; contactos y desenlace del RN.", "sop": "Cohorte de casos y 5 HC trazadoras. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P1", "norma": "Estrategia ETMI Plus (MSPS)", "k": "Crítico", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "IVS-01", "comp": "C11", "mom": "Servicio desde el que se presta y habilitación", "cr": "[IPS] La IVE se presta desde: (*) un servicio habilitado y vigente en REPS (urgencias, sala de procedimientos, consulta externa o hospitalización); (*) con el método que corresponde a su complejidad (hasta 15 sem. desde baja; más de 15 sem. o asistolia, mediana o alta con obstetricia).", "sop": "1) Ver en 1_VISITA el REPS de la sede (servicios y complejidad). 2) Pedir que muestren la sala donde se hace el procedimiento y comprobar que coincide con el servicio declarado. 3) Preguntar al personal qué métodos ofrecen y hasta qué semana. 4) Anotar el acta y la fecha de la última verificación de habilitación. CUMPLE si el servicio está habilitado y vigente y el método corresponde a su complejidad. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P10", "norma": "Res. 3100/2019; Res. 051/2023; Res. 1575/2026 (4.2.5.8.2)", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-02", "comp": "C11", "mom": "Protocolo de IVE: contenido mínimo", "cr": "[IPS] El protocolo de IVE vigente y socializado contiene: (a)(*) voluntad sin causal hasta la semana 24; (b)(*) causal solo después de la 24 y su registro; (c)(*) atención inmediata y máximo 5 días calendario; (d) métodos por edad gestacional; (e)(*) derivación a otro nivel; (f)(*) objeción de conciencia; (g)(*) consentimiento informado; (h) anticoncepción y control.", "sop": "1) Pedir el protocolo con versión y fecha. 2) Marcar los 8 puntos (a) a (h). 3) Preguntar a 2 personas de turno: ¿qué hacen si llega una usuaria de 18 semanas? ¿en qué plazo atienden? CUMPLE si están los 8 puntos y el personal responde de acuerdo con el protocolo. NO CUMPLE si falta alguno. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P10", "norma": "Res. 051/2023; Res. 1575/2026 (4.2); Res. 3100/2019 (procesos prioritarios)", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-03", "comp": "C11", "mom": "Acceso inmediato y sin barreras", "cr": "[IPS] La IPS: (*) no exige juntas médicas o éticas, aprobación de auditores o abogados, consultas previas, dictámenes, órdenes judiciales, autorización de familiares o comunidades, denuncia, paraclínicos, copagos ni cuotas moderadoras; (*) atiende de inmediato (máximo 5 días calendario, excepcional y justificado).", "sop": "1) Entrevistar a admisión y a la sala: ¿qué piden para atender una IVE? 2) Ver el flujo y los formatos de admisión (ninguna casilla de autorización, junta o denuncia). 3) Hacer una llamada o visita simulada de usuaria. CUMPLE si no se exige ninguno de esos requisitos y la respuesta es inmediata. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "ENT", "perf": "P6", "norma": "Res. 051/2023 arts. 9, 11 y 15; Res. 1575/2026 (4.2.2, 4.2.5.3); Circ. Ext. SNS 2024150000000009-5 de 2024 (D.2, D.15)", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-04", "comp": "C11", "mom": "Talento humano: competente, no objetor y capacitado", "cr": "[IPS] La IPS tiene: (*) profesionales que realizan IVE con título y capacitación en IVE; (*) listado de no objetores y al menos uno disponible o de llamado en cada turno del último mes; (*) si usa enfermería, adscrita a una IPS habilitada; experiencia documentada en AMEU para 12 a 15 semanas.", "sop": "1) Pedir el listado de quienes realizan IVE con título y certificado de capacitación en IVE. 2) Pedir el listado de no objetores. 3) Revisar el cuadro de turnos de 1 mes: debe haber al menos un no objetor presente o de llamado en cada turno. 4) Aspiración entre 12 y 15 sem.: experiencia documentada en AMEU. CUMPLE con los 4 puntos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P10", "norma": "Res. 051/2023; Res. 1575/2026 (4.2.2, 4.2.5.8); Circ. Ext. SNS 2024150000000009-5 de 2024 (B.14, D.3)", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-05", "comp": "C11", "mom": "Objeción de conciencia", "cr": "[IPS] La objeción de conciencia es: (*) individual, por escrito y solo de quien interviene directamente; (*) sin objeción institucional ni colectiva ni pactos de negativa; (*) con remisión inmediata a un profesional no objetor.", "sop": "1) Pedir el procedimiento y el registro de objetores. 2) Buscar cualquier documento de objeción institucional o colectiva (debe ser ninguno). 3) Entrevistar a 2 personas: nadie debe decir que la institución no hace IVE. 4) Revisar la remisión en HC-IVE-06. CUMPLE con los 4 puntos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P6", "norma": "Res. 051/2023 (objeción de conciencia); Circ. Ext. SNS 2024150000000009-5 de 2024 (D.2.3, D.12)", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-06", "comp": "C11", "mom": "Información, privacidad y confidencialidad", "cr": "[IPS] La IPS: (*) valora en privacidad; (*) mantiene reservada la historia clínica de IVE (incluida la de niñas y adolescentes); información pública sobre la IVE; entrega por escrito de preparación, recomendaciones, controles y complicaciones.", "sop": "1) Observar carteles o canales y el consultorio (puerta, privacidad al hablar). 2) Pedir el formato de información al paciente. 3) Probar en el sistema de HC que un usuario sin rol asistencial no abre una HC de IVE. CUMPLE con los 3 puntos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P6", "norma": "Res. 051/2023 art. 14.7; Res. 1575/2026 (4.2.5); Circ. Ext. SNS 2024150000000009-5 de 2024 (D.7, D.16)", "k": "Mayor", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-07", "comp": "C11", "mom": "Violencia sexual y coerción", "cr": "[IPS] Hay protocolo de violencia sexual: (*) la denuncia no es requisito; (*) ante sospecha de coerción se conversa a solas y se suspende el servicio hasta aclararla; aviso a la autoridad cuando corresponde.", "sop": "1) Pedir el protocolo y verificar que dice que la denuncia no es requisito. 2) Revisar 1 caso, si existe, con la fecha del aviso a la autoridad. 3) Preguntar al personal qué hace ante sospecha de coerción. CUMPLE con los 3 puntos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P6", "norma": "Ley 1719/2014 art. 23; Res. 1575/2026 (4.2.5.4, 4.2.5.6); Res. 459/2012", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-08", "comp": "C11", "mom": "Enfoque diferencial", "cr": "[IPS] El protocolo contempla: (*) niñas y adolescentes (autonomía progresiva, sin exigir a los padres); (*) discapacidad (ajustes razonables); (*) pueblos indígenas (información pertinente e intérprete); migrantes; personas gestantes trans y no binarias; ruralidad; privación de la libertad.", "sop": "1) Pedir el protocolo y marcar los 7 grupos. 2) Observar la accesibilidad (rampa, comunicación) y preguntar quién hace de intérprete si la lengua materna no es el español. CUMPLE si los 7 grupos están y hay forma de atenderlos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P6", "norma": "Res. 051/2023 arts. 5, 6 y 10.1; Res. 1575/2026 (4.2.4, 4.2.5.9); Res. 1904/2017", "k": "Mayor", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-09", "comp": "C11", "mom": "Anticoncepción posterior a la IVE: disponibilidad", "cr": "[IPS] Disponibles el mismo día: (*) implante subdérmico; (*) dispositivo intrauterino; anticonceptivos orales, inyectables y condón; ruta para método definitivo; (*) la anticoncepción no es requisito para la IVE.", "sop": "1) Ver físicamente cada método (existencia y vencimiento) y el kárdex. 2) Revisar los registros de entrega del último mes. 3) Preguntar cómo se remite a método definitivo. CUMPLE si están los 5 métodos y la ruta; NO CUMPLE si falta implante o DIU sin forma de entrega el mismo día. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P10", "norma": "Res. 051/2023; Res. 1575/2026 (4.2.4); Res. 3100/2019", "k": "Mayor", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-10", "comp": "C11", "mom": "Registro e informes (RIPS)", "cr": "[IPS] (*) Toda IVE se registra con finalidad IVE en RIPS y con la manifestación de la voluntad en la historia clínica; (*) el total de RIPS coincide con el registro interno.", "sop": "1) Pedir el listado de IVE del periodo en RIPS y el registro interno. 2) Comparar totales (deben coincidir). 3) Usar ese listado como universo de la muestra de 4d_HC_IVE y estratificarlo por edad gestacional (hasta 15, 16 a 24 y más de 24 sem.). CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P6", "norma": "Res. 051/2023 arts. 9 y 12; Res. 1036/2022 (RIPS; confirmar numeral)", "k": "Mayor", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-11", "comp": "C11", "mom": "Canal con la EPS y gestor; dispensación", "cr": "[IPS] El personal conoce y usa el canal con la EPS y el gestor farmacéutico: (*) sabe a quién llamar y en cuánto tiempo responden; (*) registro de contactos; en el punto de dispensación (propio o del gestor): turno prioritario, privacidad y verificación inmediata de derechos.", "sop": "1) Preguntar a 2 personas de turno a quién llaman y en cuánto tiempo responden. 2) Revisar el registro de 5 contactos. 3) Observar el punto de dispensación. CUMPLE con los 3 puntos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "ENT", "perf": "P10", "norma": "Circ. Ext. SNS 2024150000000009-5 de 2024 (A.12, E.1, E.2)", "k": "Mayor", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-12", "comp": "C11", "mom": "Telemedicina (si la ofrece)", "cr": "[IPS] Si ofrece telemedicina de IVE: (*) modalidad habilitada en REPS; (*) privacidad y entrega segura de medicamentos.", "sop": "1) Ver en 1_VISITA si la modalidad está habilitada. 2) Revisar 2 atenciones por telemedicina: registro de privacidad y de entrega del medicamento. NA si no ofrece. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P10", "norma": "Res. 1575/2026 (4.2.5, 4.2.5.8.1); Res. 3100/2019", "k": "Menor", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-13", "comp": "C11", "mom": "Dotación básica de consulta y sala", "cr": "[IPS] Disponen de: (*) tensiómetro, fonendoscopio, espéculos y pulsioxímetro; cinta métrica, tallímetro, báscula y termómetro; (*) guantes, jeringas (5, 10 y 20 ml), agua limpia, jabón y toallas higiénicas.", "sop": "Revisar físicamente cada elemento (existe, funciona, vigente) con esta lista de 2 bloques: A) evaluación clínica y B) higiene e insumos. CUMPLE si están los 2 bloques completos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P10", "norma": "Res. 3100/2019 (dotación); Res. 051/2023", "k": "Mayor", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-14", "comp": "C11", "mom": "Emergencias de la IVE", "cr": "[IPS] Hay: (*) oxígeno con balón y mascarilla o cánulas; (*) carro de paro; (*) uterotónicos (oxitocina, misoprostol o ergometrina); ácido tranexámico, líquidos intravenosos y doxiciclina 500 mg.", "sop": "Revisar físicamente: oxígeno y balón funcionando, carro de paro con revisión vigente, y cada medicamento con fecha de vencimiento. CUMPLE si están todos. NO CUMPLE CRÍTICO si falta oxígeno, carro de paro o uterotónicos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P10", "norma": "Res. 3100/2019 (urgencias, procedimientos); Res. 1575/2026 (4.2.5.8.2); Res. 051/2023", "k": "Crítico", "ap": [false, true, true], "serv": "IVE", "cmin": ""}, {"c": "IVS-15", "comp": "C11", "mom": "IVE farmacológica (hasta 12 semanas)", "cr": "[IPS] Hay: (*) misoprostol 200 mcg y mifepristona 200 mg con vigencia; (*) protocolo con los regímenes de la Res. 1575/2026; analgésico (ibuprofeno o alternativa); instrucciones escritas para la entrega ambulatoria.", "sop": "1) Ver los dos medicamentos (lote y vencimiento, almacenamiento). 2) Comparar el protocolo con los regímenes de Res. 1575/2026 (4.2.5.10.1). 3) Ver el formato de instrucciones al paciente. CUMPLE con los 3 puntos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P10", "norma": "Res. 051/2023; Res. 1575/2026 (4.2.5.8.1, 4.2.5.10.1); OMS 2022", "k": "Crítico", "ap": [false, true, true], "serv": "IVE_F", "cmin": ""}, {"c": "IVS-16", "comp": "C11", "mom": "IVE por aspiración (hasta 15 semanas)", "cr": "[IPS] Hay: (*) aspirador manual o eléctrico con cánulas; (*) material de bloqueo paracervical (lidocaína, agujas 22 y 21, jeringas, antiséptico sin alcohol); (*) esterilización o desinfección de alto nivel con registro; espéculo, pinza de Foerster o Rochester, esponjas de gasa, guantes estériles, bata y protección facial.", "sop": "Revisar físicamente con 3 bloques: A) aspiración (aspirador y cánulas hasta 12 mm manual o 14–16 mm eléctrico); B) bloqueo paracervical y analgesia (fentanilo si hay, o sedación mínima); C) esterilización (registro del último ciclo). CUMPLE si están los 3 bloques. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P10", "norma": "Res. 3100/2019; Res. 1575/2026 (4.2.5.8.2); OMS 2022", "k": "Mayor", "ap": [false, true, true], "serv": "IVE_I", "cmin": ""}, {"c": "IVS-17", "comp": "C11", "mom": "IVE por dilatación y evacuación (más de 15 semanas)", "cr": "[IPS] Hay: (*) fórceps y aspirador; (*) dilatadores y pinzas de evacuación (Bierer y Sopher); (*) preparación cervical con medicamento; tenáculo atraumático, cureta flexible, pinzas de aro, recipiente, plato claro y colador, portagujas, sutura, tijeras, compresas, sonda Foley y acceso a ecógrafo.", "sop": "Revisar físicamente con 3 bloques: A) instrumental de evacuación; B) inspección del tejido y sutura; C) preparación cervical y analgesia. CUMPLE si están los 3 bloques. Solo aplica a mediana o alta complejidad. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P10", "norma": "Res. 3100/2019; Res. 1575/2026 (4.2.5.8.2); OMS 2022 (preparación cervical)", "k": "Mayor", "ap": [false, true, true], "serv": "IVE_D", "cmin": "Mediana"}, {"c": "IVS-18", "comp": "C11", "mom": "IVE con inducción de asistolia fetal (desde 20 semanas)", "cr": "[IPS] Hay: (*) cloruro de potasio (2 mEq/mL), digoxina y lidocaína inyectables; (*) agujas espinal o de amniocentesis y ecógrafo; (*) la inducción la hace medicina; insumos de parto o cesárea.", "sop": "Revisar físicamente los 5 elementos y los insumos de parto o cesárea; preguntar quién realiza la inducción (debe ser medicina). CUMPLE si están todos y la inducción es de medicina. Solo mediana o alta complejidad. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P10", "norma": "Res. 3100/2019; Res. 1575/2026 (4.2.5.8)", "k": "Mayor", "ap": [false, true, true], "serv": "IVE_A", "cmin": "Mediana"}, {"c": "SRV-01", "comp": "C12", "mom": "Habilitación vigente", "cr": "[IPS] Los servicios materno-perinatales que la IPS declara (consulta, urgencias, parto, cirugía, cuidado intensivo, IVE) coinciden con los habilitados en REPS: ninguno funciona sin habilitar, sin novedades pendientes, con distintivo vigente, y la complejidad declarada coincide con REPS. No se repite la verificación de habilitación: se toma el resultado de la última visita de verificación.", "sop": "Consulta de REPS el día de la visita, distintivo de habilitación y acta de la última visita de verificación.", "met": "DOC", "perf": "P10", "norma": "Res. 3100/2019 arts. 9 y 12; Dec. 780/2016 (SUH)", "k": "Crítico", "ap": [false, true, true], "serv": "", "cmin": ""}, {"c": "SRV-02", "comp": "C12", "mom": "Urgencias", "cr": "[IPS] (*) Toda gestante o mujer en trabajo de parto que llega a urgencias recibe atención inicial sin condicionarla a autorización, afiliación o pago; si el parto es inminente se atiende el expulsivo en el mismo servicio (equipo de atención de partos e instrumental gineco-obstétrico completos y funcionales) y, si hay complicación, se estabiliza y se remite. Además (si falta, se anota como observación): Si en urgencias se atiende un parto: hay elementos para recibir y reanimar al recién nacido, lo atiende un profesional distinto del que atiende a la madre, y están definidos el traslado del binomio a la sala de partos/obstetricia o su remisión.", "sop": "Observación del servicio y de los equipos; revisión de HC de gestantes y partos atendidos en urgencias en el periodo; entrevista al médico de turno. Revise también: Observación del servicio; entrevista al personal de turno. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P1", "norma": "Dec. 780/2016 arts. 2.5.3.2.2 y 2.5.3.2.4; Res. 3100/2019 (urgencias, dotación 22.1–22.2); Res. 3280/2018 4.7; Res. 3280/2018 4.7 y 4.10.2", "k": "Crítico", "ap": [false, true, true], "serv": "URG", "cmin": ""}, {"c": "SRV-04", "comp": "C12", "mom": "Atención del parto – talento humano", "cr": "[IPS] (*) Talento humano del servicio de parto según complejidad habilitada: baja = auxiliar de enfermería en el servicio y disponibilidad de medicina general y enfermería profesional. Además (si falta, se anota como observación): Mediana y alta complejidad: ginecobstetra, enfermería profesional y auxiliar de enfermería en el servicio, y disponibilidad de pediatría, anestesiología y psicología (nutrición, fisioterapia/terapia respiratoria y trabajo social con disponibilidad).", "sop": "Cuadros de turnos de los últimos 3 meses y hojas de vida/ títulos. Revise también: Cuadros de turnos y soportes de disponibilidad. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P10", "norma": "Res. 3100/2019, 11.6.4 (talento humano, ítems 1–2); Res. 3280/2018 4.7.2; Res. 3100/2019, 11.6.4 (talento humano, ítems 3–5)", "k": "Crítico", "ap": [false, true, true], "serv": "PAR", "cmin": ""}, {"c": "SRV-06", "comp": "C12", "mom": "Atención del parto – dotación", "cr": "[IPS] (*) Dotación crítica del preparto, sala de partos, adaptación del RN y recuperación completa y funcional: cama de partos, monitor fetal, oxígeno medicinal, lámpara, mesa y equipo de partos, equipo de episiotomía, succión, calor radiante o incubadora abierta, oxímetro con sensor neonatal, laringoscopio con hoja neonatal, carro de paro, bomba de infusión, glucómetro, incubadora de transporte. (Reemplaza al antiguo ítem RN-01, que era de habilitación.) Además (si falta, se anota como observación): Mediana y alta complejidad: equipo para amniocentesis, Doppler fetal, incubadora pediátrica portátil, ecógrafo, máquina de anestesia, monitor de signos vitales, electrobisturí y reanimador pulmonar neonatal manual con manómetro; alta: consultorio con camilla con estribos, tensiómetro, fonendoscopio y espéculos. Además (si falta, se anota como observación): Insumos del servicio: catéteres de vena umbilical y oxígeno medicinal disponibles. (El kit de emergencias obstétricas/código rojo se verifica solo con la matriz ISABEL.)", "sop": "Observación con el inventario de habilitación; hoja de vida y mantenimiento de equipos críticos. Revise también: Observación con el inventario de habilitación. Observación y listado de insumos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "OBS", "perf": "P10", "norma": "Res. 3100/2019, 11.6.4 (dotación, ítem 19); Res. 3100/2019, 11.6.4 (dotación, ítems 21–22); Res. 3100/2019, 11.6.4 (medicamentos e insumos, ítem 24)", "k": "Crítico", "ap": [false, true, true], "serv": "PAR", "cmin": ""}, {"c": "SRV-09", "comp": "C12", "mom": "Atención del parto – procesos prioritarios", "cr": "[IPS] (*) Procesos documentados y socializados: atención del parto, episiotomía/episiorrafia, complicaciones intraparto e instrumentación, atención del RN (profilaxis ocular y umbilical, adaptación, reanimación, criterios de remisión, vacunación, pinzamiento oportuno del cordón, tamizaje neonatal, lactancia/fórmulas, programa canguro) e información sobre planificación familiar. Además (si falta, se anota como observación): Mediana y alta complejidad: criterios clínicos documentados para el ingreso a cuidados intensivos neonatales y de adultos. (El manejo de la hemorragia posparto se verifica solo con ISABEL.)", "sop": "Manual de procesos prioritarios; entrevista a 2 profesionales del servicio. Revise también: Protocolo y entrevista. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P10", "norma": "Res. 3100/2019, 11.6.4 (procesos prioritarios, ítem 27); Res. 3100/2019, 11.6.4 (procesos prioritarios, ítem 28.2)", "k": "Mayor", "ap": [false, true, true], "serv": "PAR", "cmin": ""}, {"c": "SRV-11", "comp": "C12", "mom": "Atención del parto – interdependencia", "cr": "[IPS] (*) Baja complejidad: el servicio de parto dispone de laboratorio clínico, imágenes diagnósticas, transporte asistencial, servicio farmacéutico, vacunación y servicios de apoyo (propios o por contrato vigente). Además (si falta, se anota como observación): Mediana complejidad: cuenta con servicio de cirugía (la cesárea y los procedimientos quirúrgicos obstétricos se hacen en cirugía, con anestesiología) y servicio de gestión pretransfusional (contrato vigente con banco de sangre certificado). Además (si falta, se anota como observación): Alta complejidad: cuenta con servicio de cuidado intensivo neonatal y de cuidado intensivo de adultos habilitados.", "sop": "Habilitación en REPS y contratos; observación. Revise también: Habilitación en REPS, contrato con banco de sangre y observación de quirófano. Habilitación en REPS. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P10", "norma": "Res. 3100/2019, 11.6.4 (interdependencia, ítem 32); Res. 3100/2019, 11.6.4 (infraestructura 14; interdependencia 33); Res. 3100/2019, 11.6.4 (interdependencia, ítem 35)", "k": "Crítico", "ap": [false, true, true], "serv": "PAR", "cmin": ""}, {"c": "SRV-14", "comp": "C12", "mom": "Capacidad resolutiva", "cr": "[IPS] Si la institución no tiene cuidado intensivo adulto o neonatal propio: acuerdo vigente o ruta definida con una IPS que lo tenga y que cubra a gestantes críticas y recién nacidos críticos, conocida por el personal y confirmada con la EAPB (si tiene UCI propia, calificar NA). La remisión de la emergencia misma se verifica con ISABEL.", "sop": "Convenio o acuerdo, directorio y entrevista.", "met": "DOC", "perf": "P5", "norma": "Res. 3100/2019 (interdependencia); Dec. 780/2016 art. 2.5.3.2.16", "k": "Crítico", "ap": [false, true, true], "serv": "ATH", "cmin": ""}, {"c": "SRV-15", "comp": "C12", "mom": "Cirugía ginecológica y obstétrica", "cr": "[IPS] (*) Cirugía (mediana complejidad): hospitalización, servicio farmacéutico, imágenes diagnósticas y laboratorio clínico, y disponibilidad de patología, gestión pretransfusional y transporte asistencial de mediana complejidad. Además (si falta, se anota como observación): Cirugía de alta complejidad: servicio de cuidado intensivo según su oferta y gestión pretransfusional. Si la cirugía ginecológica u obstétrica no tiene UCI propia, está definida la remisión a una IPS con UCI (ver SRV-14).", "sop": "Habilitación en REPS y contratos. Revise también: Habilitación en REPS y acuerdos. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P10", "norma": "Res. 3100/2019, 11.5.1 (interdependencia, ítems 40–41); Res. 3100/2019, 11.5.1 (interdependencia, ítem 42)", "k": "Crítico", "ap": [false, true, true], "serv": "CIR", "cmin": "Mediana"}, {"c": "SRV-17", "comp": "C12", "mom": "Cuidado intensivo adultos", "cr": "[IPS] UCI adultos: especialista en medicina crítica con permanencia mínima de 6 h por 24 h, enfermería especialista en cuidado crítico o con formación continua, terapia respiratoria o fisioterapia; interdependencia con hospitalización, cirugía, laboratorio, farmacia, gestión pretransfusional e imágenes; transporte asistencial de mediana complejidad.", "sop": "Habilitación en REPS, turnos, formación del personal.", "met": "DOC", "perf": "P10", "norma": "Res. 3100/2019, 11.4.9 (talento humano e interdependencia)", "k": "Mayor", "ap": [false, true, true], "serv": "UCI", "cmin": ""}, {"c": "SRV-18", "comp": "C12", "mom": "Cuidado intensivo neonatal", "cr": "[IPS] UCI neonatal: pediatría, neonatología con permanencia mínima de 6 h por 24 h, enfermería con formación en cuidado intensivo neonatal, terapia respiratoria o fisioterapia; interdependencia con cuidado básico neonatal, gestión pretransfusional, laboratorio, farmacia e imágenes.", "sop": "Habilitación en REPS, turnos, formación del personal.", "met": "DOC", "perf": "P10", "norma": "Res. 3100/2019, 11.4.5 (talento humano e interdependencia)", "k": "Mayor", "ap": [false, true, true], "serv": "UCIN", "cmin": ""}, {"c": "REF-01", "comp": "C13", "mom": "EAPB – sistema de referencia", "cr": "[EAPB] (*) La EAPB tiene diseñado, documentado y operando el proceso de referencia y contrarreferencia: red de prestadores en todos los niveles de complejidad, IPS receptora definida y gestionada por la EAPB (no por la gestante), transporte y comunicaciones disponibles, y apoyo en el centro regulador de urgencias mediante convenio. Aplica a la integralidad de la atención, no solo a urgencias. (La remisión de la emergencia obstétrica se verifica con ISABEL.) Además (si falta, se anota como observación): Seguimiento a la referencia y contrarreferencia de gestantes y RN: indicador de oportunidad de aceptación y de retorno del paciente a su IPS de origen, con análisis y acciones de mejora.", "sop": "Documento del proceso, directorio de red, convenio con el centro regulador y muestra de 10 remisiones del periodo con trazabilidad. Revise también: Indicador, actas de análisis y evidencia de acciones. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Dec. 780/2016 arts. 2.5.3.2.16 y 2.5.3.4.7.5; Res. 3280/2018 (deberes de las EAPB: mecanismos de referencia y contrarreferencia); Res. 051/2023 art. 14.5; Dec. 780/2016 art. 2.5.3.2.16; Res. 3280/2018 (seguimiento de la gestante remitida)", "k": "Crítico", "ap": [true, false, false], "serv": "", "cmin": ""}, {"c": "REF-03", "comp": "C13", "mom": "IPS – proceso de referencia", "cr": "[IPS] La IPS tiene documentado el procedimiento de referencia y contrarreferencia: criterios para referir y recibir gestantes (condiciones del Anexo 3 de la Res. 3280), puérperas y RN; responsables; resumen clínico que se envía; canal con la EAPB o el centro regulador; directorio vigente de IPS receptoras. El personal lo conoce y lo aplica (muestra de 5 remisiones).", "sop": "Procedimiento, formatos, directorio, entrevista y 5 remisiones del periodo. Las HC remitidas se revisan en 4b (HC-CPN-06) y 4c (HC-PAR-15).", "met": "DOC", "perf": "P5", "norma": "Dec. 780/2016 arts. 2.5.3.2.4 (parágrafo) y 2.5.3.2.16; Res. 3280/2018 4.3.6, 4.7.5, 4.10 y 4.11, Anexo 3; Res. 3100/2019 (urgencias 36.16; parto 27.4.4)", "k": "Mayor", "ap": [false, true, true], "serv": "", "cmin": ""}, {"c": "HC-PAR-15", "comp": "C13", "mom": "Parto / RN", "cr": "Si la puérpera o el RN fueron remitidos (sin emergencia obstétrica, que va por ISABEL): causa registrada, estabilización previa, IPS receptora que aceptó, resumen clínico enviado, transporte acorde y retorno o contrarreferencia documentados (NA si no hubo remisión).", "sop": "Muestra de HC – hoja 4c_HC_PARTO_PUERP_RN, columna HC-PAR-15: valorar 1 / 0 / NA en cada historia.", "met": "HC", "perf": "P1", "norma": "Lineam. 4.7.5.3 (remisión en el expulsivo), 4.10.5 y 4.11.5 (documentos de referencia y contrarreferencia del recién nacido); Dec. 780/2016 art. 2.5.3.2.16", "k": "Crítico", "ap": [false, false, true], "serv": "PAR", "cmin": ""}, {"c": "GES-04I", "comp": "C01", "mom": "Acceso", "cr": "[IPS] (*) La IPS atiende a la gestante sin pedirle autorización previa para control prenatal, urgencias, parto, laboratorio ni ecografía; (*) el personal de admisión lo sabe y lo aplica.", "sop": "1) Observar la admisión y urgencias: no se pide autorización a la gestante. 2) Preguntar al personal de admisión qué hace si la EAPB no ha autorizado. 3) Entrevistar a 3 gestantes sobre si tuvieron que gestionar autorizaciones. 4) Revisar 5 historias de ingreso: la atención no quedó condicionada. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "D. 780/2016 art. 2.5.3.4.7.4", "k": "Crítico", "ap": [false, true, true], "serv": "", "cmin": ""}, {"c": "GES-08I", "comp": "C01", "mom": "Información a la usuaria", "cr": "[IPS] (*) La IPS le informa a la gestante dónde recibir cada atención de la ruta (control prenatal, urgencias, parto) con la ruta visible en el servicio.", "sop": "1) Observar cartelera o ruta visible en la sala de espera y la admisión. 2) Entrevistar a 3 gestantes: saben a dónde acudir ante signos de alarma y para el parto. 3) Pedir el material de información que entrega la IPS. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "ENT", "perf": "P2", "norma": "PARE 3.1", "k": "Menor", "ap": [false, true, false], "serv": "", "cmin": ""}, {"c": "GES-10I", "comp": "C01", "mom": "Demanda inducida", "cr": "[IPS] (*) La IPS hace búsqueda activa de las gestantes inasistentes a su control prenatal, con registro de contacto; (*) las gestantes con riesgo (no emergencia) tienen cita de ginecobstetricia asignada y contrarreferencia al control prenatal.", "sop": "1) Pedir la base de inasistentes de la IPS y 5 registros de llamada o visita. 2) Revisar 10 historias de gestantes con riesgo alto: cita de ginecobstetricia asignada, concepto del especialista en la historia y regreso al control prenatal con la contrarreferencia. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P2", "norma": "Lineam. cap. 2 (gestión de la demanda inducida) y 4.3 (inasistencia al control prenatal); Lineam. 4.3.6.1.3", "k": "Mayor", "ap": [false, true, false], "serv": "", "cmin": ""}, {"c": "CPN-01I", "comp": "C03", "mom": "Oportunidad", "cr": "[IPS] (*) La IPS mide la oportunidad de asignación de la primera cita de control prenatal en su agenda; (*) analiza y actúa frente al incumplimiento.", "sop": "1) Pedir el reporte de oportunidad de los 3 últimos meses (días entre solicitud y cita). 2) Comparar con la agenda en 5 casos. 3) Pedir el análisis y las acciones. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P3", "norma": "Res. 3280/2018", "k": "Menor", "ap": [false, true, false], "serv": "", "cmin": ""}, {"c": "VIG-01I", "comp": "C08", "mom": "Notificación MME", "cr": "[IPS] (*) La IPS (unidad notificadora) notifica oportunamente en SIVIGILA los casos de morbilidad materna extrema, con ficha completa y concordancia con la historia clínica (3 casos); sífilis gestacional y congénita y VIH, como observación.", "sop": "1) Tomar la base SIVIGILA de la IPS. 2) Cotejar 3 casos de morbilidad materna extrema: fecha de notificación y ficha completa. 3) Comparar con la historia clínica. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P4", "norma": "Protocolo MME – INS; Protocolo sífilis gestacional – INS", "k": "Crítico", "ap": [false, false, true], "serv": "", "cmin": ""}, {"c": "VIG-03I", "comp": "C08", "mom": "Mortalidad materna", "cr": "[IPS] (*) La IPS participa en las unidades de análisis de las muertes maternas ocurridas en su atención y presenta el análisis del caso; (*) tiene plan de acción con seguimiento al 100% de las acciones.", "sop": "1) Pedir las actas de las unidades de análisis con la asistencia de la IPS. 2) Pedir el análisis del caso (historia clínica y línea de tiempo) y el plan de acción con soportes de ejecución. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P4", "norma": "PARE 6.1", "k": "Crítico", "ap": [false, false, true], "serv": "", "cmin": ""}, {"c": "DIF-01I", "comp": "C09", "mom": "Adecuación sociocultural", "cr": "[IPS] (*) La IPS tiene mediador o intérprete disponible y accesibilidad física y comunicativa para mujeres con discapacidad; articulación con parteras y medicina tradicional.", "sop": "1) Observar rampas, baños y señalización accesibles. 2) Preguntar cómo se consigue un intérprete o mediador y el tiempo de respuesta. 3) Revisar el registro de 1 atención con mediador. CUMPLE si están los puntos marcados con (*); los demás se anotan como observación.", "met": "DOC", "perf": "P6", "norma": "Lineam. 6.1; PARE 2.2", "k": "Mayor", "ap": [false, true, true], "serv": "", "cmin": ""}], "lines": [{"u": "Mujeres con atención preconcepcional / anticoncepción en el periodo", "dest": "4a_HC_PRECON_AC", "min": 20}, {"u": "Gestantes con control prenatal en el periodo", "dest": "4b_HC_CPN", "min": 25}, {"u": "Partos atendidos (con puerperio y RN) en el periodo", "dest": "4c_HC_PARTO_PUERP_RN", "min": 30}, {"u": "Casos de IVE en el periodo", "dest": "4d_HC_IVE", "min": 20}, {"u": "Contratos / acuerdos de voluntades de la red materno perinatal (EAPB)", "dest": "3_LISTA_CHEQUEO (GES-02)", "min": 15}, {"u": "Gestantes de la cohorte (cotejo cohorte vs. HC)", "dest": "3_LISTA_CHEQUEO (GES-01)", "min": 5}, {"u": "Casos de MME notificados (cotejo con HC)", "dest": "3_LISTA_CHEQUEO (VIG-01)", "min": 15}], "hcs": [{"k": "4a", "sh": "4a_HC_PRECON_AC", "n": "Atención preconcepcional y anticoncepción", "line": 0, "cols": [{"c": "HC-PRE-01", "n": "Consulta inicial por medicina/enfermería", "orig": "HC-PRE-01"}, {"c": "HC-PRE-02", "n": "Anamnesis completa", "orig": "HC-PRE-02"}, {"c": "HC-PRE-03", "n": "Tamizaje de riesgo preconcepcional (Anexo 1 Res. 3280)", "orig": "HC-PRE-03"}, {"c": "HC-PRE-04", "n": "Asesoría anticonceptiva informada", "orig": "HC-PRE-04"}, {"c": "HC-PRE-05", "n": "Método anticonceptivo suministrado", "orig": "HC-PRE-05"}, {"c": "HC-PRE-06", "n": "Ácido fólico formulado", "orig": "HC-PRE-06"}, {"c": "HC-PRE-07", "n": "Tamizajes y vacunación", "orig": "HC-PRE-07"}, {"c": "HC-PRE-08", "n": "Remisión por riesgo con seguimiento", "orig": "HC-PRE-08"}], "extra": []}, {"k": "4b", "sh": "4b_HC_CPN", "n": "Control prenatal", "line": 1, "cols": [{"c": "HC-CPN-01", "n": "Captación antes de sem. 10", "orig": "HC-CPN-01"}, {"c": "HC-CPN-02", "n": "Primera consulta + asesoría de opciones", "orig": "HC-CPN-03"}, {"c": "HC-CPN-03", "n": "Anamnesis y edad gestacional", "orig": "HC-CPN-03"}, {"c": "HC-CPN-04", "n": "Examen físico y estado nutricional", "orig": "HC-CPN-04"}, {"c": "HC-CPN-05", "n": "Clasificación de riesgo y plan de cuidado", "orig": "HC-CPN-05"}, {"c": "HC-CPN-06", "n": "Riesgo alto remitido y contrarreferido", "orig": "HC-CPN-06"}, {"c": "HC-CPN-07", "n": "Paraclínicos del trimestre completos", "orig": "HC-CPN-07"}, {"c": "HC-CPN-08", "n": "VIH: asesoría, prueba y resultado", "orig": "HC-CPN-08"}, {"c": "HC-CPN-09", "n": "Sífilis: tamizaje y tratamiento oportuno", "orig": "HC-CPN-09"}, {"c": "HC-CPN-10", "n": "Micronutrientes", "orig": "HC-CPN-10"}, {"c": "HC-CPN-11", "n": "Vacunación", "orig": "HC-CPN-11"}, {"c": "HC-CPN-12", "n": "Signos de alarma y educación", "orig": "HC-CPN-12"}, {"c": "HC-CPN-13", "n": "Periodicidad y profesional de controles", "orig": "HC-CPN-13"}, {"c": "HC-CPN-14", "n": "Nutrición y odontología", "orig": "HC-CPN-14"}, {"c": "HC-CPN-15", "n": "Curso de preparación y salud mental", "orig": "HC-CPN-15"}], "extra": []}, {"k": "4c", "sh": "4c_HC_PARTO_PUERP_RN", "n": "Parto, puerperio y recién nacido", "line": 2, "cols": [{"c": "HC-PAR-01", "n": "HC de admisión completa", "orig": "HC-PAR-01"}, {"c": "HC-PAR-02", "n": "Partograma", "orig": "HC-PAR-02"}, {"c": "HC-PAR-03", "n": "Acompañante y analgesia", "orig": "HC-PAR-02"}, {"c": "HC-PAR-04", "n": "Cesárea con indicación", "orig": "HC-PAR-04"}, {"c": "HC-PAR-05", "n": "Vigilancia del puerperio inmediato", "orig": "HC-PAR-05"}, {"c": "HC-PAR-06", "n": "Anticoncepción antes del alta", "orig": "HC-PAR-06"}, {"c": "HC-PAR-07", "n": "Egreso seguro y signos de alarma", "orig": "HC-PAR-07"}, {"c": "HC-PAR-08", "n": "Cita de puerperio y RN asignadas", "orig": "HC-PAR-08"}, {"c": "HC-PAR-09", "n": "Control de puerperio realizado", "orig": "HC-PAR-09"}, {"c": "HC-PAR-10", "n": "RN: valoración y profilaxis", "orig": "HC-PAR-10"}, {"c": "HC-PAR-11", "n": "RN: tamizajes y vacunas", "orig": "HC-PAR-11"}, {"c": "HC-PAR-12", "n": "RN: técnica de lactancia", "orig": "HC-PAR-12"}, {"c": "HC-PAR-13", "n": "Control del RN en 3–5 días", "orig": "HC-PAR-13"}, {"c": "HC-PAR-14", "n": "RN expuesto a VIH, sífilis o hepatitis B", "orig": "HC-PAR-14"}, {"c": "HC-PAR-15", "n": "Remisión y contrarreferencia (madre o RN)", "orig": "HC-PAR-15"}], "extra": []}, {"k": "4d", "sh": "4d_HC_IVE", "n": "Interrupción voluntaria del embarazo (IVE)", "line": 3, "cols": [{"c": "HC-IVE-01", "n": "Consulta inicial completa (voluntad, coerción, información)", "orig": "HC-IVE-01"}, {"c": "HC-IVE-02", "n": "Voluntad registrada sin barreras (causal solo >24 sem.)", "orig": "HC-IVE-02"}, {"c": "HC-IVE-03", "n": "Consentimiento informado", "orig": "HC-IVE-03"}, {"c": "HC-IVE-04", "n": "Oportunidad (inmediata, máx. 5 días) y entrega del medicamento", "orig": "HC-IVE-04"}, {"c": "HC-IVE-05", "n": "Método según edad gestacional", "orig": "HC-IVE-05"}, {"c": "HC-IVE-06", "n": "Objeción de conciencia manejada", "orig": "HC-IVE-06"}, {"c": "HC-IVE-07", "n": "Anticoncepción libre y control", "orig": "HC-IVE-07"}, {"c": "HC-IVE-08", "n": "Enfoque diferencial (indígena, discapacidad, adolescente)", "orig": "HC-IVE-08"}], "extra": ["EAPB de afiliación", "Edad gestacional (sem.)", "Estrato (≤15 / 16–24 / >24)"]}], "mins": {"DOC": 12, "OBS": 10, "ENT": 8, "IND": 6}, "smp": {"conf": 0.95, "p": 0.5, "err": 0.1, "censo": 30, "min": 10, "aud": 2, "horas": 4, "efic": 0.8}, "horasAud": 6, "proc": [["1", "Programación", "Programar las visitas del año según PARE 2026: trimestral a IPS que atienden parto e IPS de APS de las EAPB; semestral a IPS no PARETO. Definir equipo y perfiles (ver ADMIN_PARAMETROS).", "Coordinador IVC / referente materno", "Cronograma anual", "Enero (anual)"], ["2", "Notificación y solicitud previa", "Comunicar la visita y solicitar: cohorte de gestantes, listado de partos/IVE/controles del periodo por régimen, contratos (EAPB), últimos reportes, ISABEL y verificación IVE vigentes.", "Profesional de aseguramiento", "Oficio y listados recibidos", "8 días hábiles antes"], ["3", "Preparación y muestra", "Diligenciar 1_VISITA: tipo de visita, nivel de complejidad y servicios habilitados (consultar REPS) para que 3_LISTA_CHEQUEO muestre solo lo aplicable; cargar universos en 2_MUESTRA y definir confianza, error y capacidad del equipo.", "Referente materno / enfermería", "Muestra definida", "3 días antes"], ["4", "Reunión de apertura", "Presentar objetivo, alcance, metodología y equipo; registrar asistentes.", "Líder del equipo", "Asistencia", "Día de la visita"], ["5", "Verificación", "Cada auditor califica los ítems de su perfil: documental, observación, entrevista y HC de la muestra (4a–4d). Registrar hallazgo y evidencia en cada ítem. Los ítems ISABEL NO se verifican aquí (ver CRUCE_ISABEL_IVE); los estándares de IVE (componente 11) los califica solo el verificador en salud.", "Auditores según perfil", "Lista calificada", "Día de la visita"], ["6", "Consolidación", "Revisar 6_RESULTADOS: ítems sin calificar, hallazgos críticos, semáforo por componente y global. Cotejar 5_INDICADORES (EAPB).", "Líder del equipo", "Resultados", "Mismo día"], ["7", "Cierre y acta", "Presentar resultados, recibir observaciones y suscribir 7_INFORME_ACTA con compromisos.", "Líder y representante de la entidad", "Acta firmada", "Mismo día"], ["8", "Plan de mejora", "La entidad presenta 8_PLAN_MEJORA con acciones, responsables y fechas; la ET valida. Plazos sugeridos según criticidad (ver ADMIN_PARAMETROS).", "Entidad visitada / calidad ET", "Plan aprobado", "Hasta 10 días hábiles"], ["9", "Seguimiento", "Seguimiento mensual al cumplimiento del plan por calidad y prestación; reporte al PARE.", "Calidad y prestación de servicios", "Informe de seguimiento", "Mensual"], ["10", "Escalamiento", "Hallazgos reiterativos: notificación a la Superintendencia Nacional de Salud y medidas definidas por la ET (PARE, acción 6.2).", "Secretario(a) de Salud", "Oficio / medidas", "Según caso"]], "alc": [["EAPB", "Gestión y aseguramiento: cohorte, contratación, acceso sin barreras, red, indicadores por régimen (5_INDICADORES), vigilancia, TMI."], ["IPS ambulatoria (APS / control prenatal)", "Preconcepción, anticoncepción, control prenatal, curso, nutrición, odontología, puerperio y control del RN, IVE (acceso), vigilancia. HC por muestra."], ["IPS con atención de parto", "Parto, puerperio y egreso seguro, RN, IVE, vigilancia, estándares de habilitación de IVE (componente 11, verificador en salud) y cruce con ISABEL. Lo clínico de emergencia obstétrica va por ISABEL."]], "tipos": ["EAPB", "IPS ambulatoria (APS / control prenatal)", "IPS con atención de parto"], "objetivo": "Verificar el cumplimiento de la Ruta Integral de Atención en Salud Materno Perinatal (Res. 3280/2018) y el seguimiento al PARE MM 2026."}, {});
+const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+const esc = IVC.esc;
+const say = t => { $('#ivMsg').textContent = t || ''; };
+const X = t => (window.ISA ? ISA.expand(t, false) : t);
+const MET = { DOC: 'Documento', OBS: 'Observación en sitio', ENT: 'Entrevista', HC: 'Historia clínica', IND: 'Indicador' };
+const TIPO = ['EAPB', 'IPS ambulatoria (APS / control prenatal)', 'IPS con atención de parto'];
+let db = null, st = null, apps = [], photos = {};
+function openDb() { return new Promise(res => { try { const r = indexedDB.open('isabel-aplicador', 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('fotos'); }; r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }); }
+function tx(store, mode, fn) { return new Promise(res => { if (!db) return res(null); try { const t = db.transaction(store, mode), s = t.objectStore(store), r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => res(null); } catch (e) { res(null); } }); }
+let sT = null;
+function save(now) { clearTimeout(sT); const run = async () => { if (!st) return; st.saved = Date.now(); await tx('kv', 'readwrite', s => { s.put(JSON.parse(JSON.stringify(st)), 'ivc:' + st.id); return s.put(st.id, 'ivccur'); }); }; if (now) return run(); sT = setTimeout(run, 400); }
+async function loadApps() { const ks = await tx('kv', 'readonly', s => s.getAllKeys()) || [], vs = await tx('kv', 'readonly', s => s.getAll()) || []; apps = []; ks.forEach((k, i) => { if (String(k).startsWith('ivc:')) apps.push(vs[i]); }); apps.sort((a, b) => (b.saved || 0) - (a.saved || 0)); }
+async function loadPhotos() { photos = {}; if (!st) return; const ks = await tx('fotos', 'readonly', s => s.getAllKeys()) || [], vs = await tx('fotos', 'readonly', s => s.getAll()) || []; ks.forEach((k, i) => { if (vs[i] && vs[i].a === 'ivc:' + st.id) photos[k] = vs[i]; }); }
+
+// ---------- selector de instrumento ----------
+function setMod(m) {
+  try { localStorage.setItem('isabel-mod', m); } catch (e) {}
+  $$('.modbar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mod === m ? 'true' : 'false'));
+  const isa = m !== 'ivc';
+  document.querySelectorAll('body > header.top, body > main.wrap').forEach(el => { el.hidden = !isa; });
+  $('#ivApp').hidden = isa;
+  document.title = isa ? 'ISABEL – Aplicador' : 'IVC RIAMP – Aplicador';
+}
+$$('.modbar button').forEach(b => b.addEventListener('click', () => setMod(b.dataset.mod)));
+
+// ---------- paso 1 ----------
+function seedOK() { return st && st.seed; }
+function renderSaved() {
+  $('#ivSaved').hidden = !apps.length;
+  $('#ivSlist').innerHTML = apps.map(a => `<div class="route" style="grid-template-columns:1fr auto"><div><b>${esc(a.seed.ent.nombre || 'Entidad')}</b> · ${esc(a.seed.fecha || '')}<div class="rinfo">${a.ruta ? 'Ruta ' + esc(a.ruta.slice(1)) + ' de ' + a.k + ' · ' : ''}${esc(a.nombre || '')} · guardada ${new Date(a.saved || 0).toLocaleString('es-CO')}</div></div><div style="display:flex;gap:6px"><button class="btn sm" data-open="${esc(a.id)}">Retomar</button></div></div>`).join('');
+}
+$('#ivSlist').addEventListener('click', async e => { const b = e.target.closest('[data-open]'); if (!b) return; st = apps.find(a => a.id === b.dataset.open); await loadPhotos(); save(true); if (st.started) show(2); else { renderSetup(); show(1); } });
+$('#ivOpenBtn').addEventListener('click', async () => {
+  const f = $('#ivFile').files[0], pin = $('#ivPin').value.trim(), pasted = $('#ivSeedTxt').value.trim();
+  if (!f && !pasted) return say('Elija el archivo de la semilla o pegue su texto.');
+  if (!pin) return say('Escriba el PIN de la visita.');
+  try {
+    const seed = await IVC.openSeed(f ? await f.text() : pasted, pin);
+    const old = apps.find(a => a.seed.id === seed.id && a.seed.t === seed.t);
+    if (old) { st = old; say('Esta semilla ya estaba abierta en este dispositivo: se retoma.'); }
+    else { st = { id: 'v' + Date.now().toString(36), seed: seed, k: seed.size || 2, ruta: '', nombre: '', cargo: '', ans: {}, hc: {}, started: false, saved: 0 }; say('Semilla abierta.'); }
+    $('#ivPin').value = ''; $('#ivSeedTxt').value = ''; await loadPhotos(); save(true); await loadApps(); renderSaved(); renderSetup();
+  } catch (err) { say(err && err.message === 'no_semilla' ? 'El archivo no es una semilla IVC RIAMP.' : 'No se pudo abrir: revise el PIN y que el archivo sea el que envió el administrador.'); }
+});
+$('#ivHgo').addEventListener('click', async () => {
+  const f = $('#ivHoja').files[0], fecha = $('#ivHfec').value;
+  if (!f) return say('Elija la hoja de información previa.');
+  if (!fecha) return say('Escriba la fecha de la visita.');
+  try {
+    say('Leyendo la hoja…');
+    const sh = await ISA._h.readXlsx(new Uint8Array(await f.arrayBuffer())), by = {}; sh.forEach(s => { by[s.name] = s.rows || []; });
+    const v = IVC.fromHoja(by);
+    if (!v.ent.nombre && !v.ent.cod) return say('La hoja no tiene el prestador ni el código de la sede (o el nombre de la EAPB). Pida a la entidad que la complete.');
+    const V = Object.assign({ id: 'h' + (v.firma ^ IVC.fnv(fecha)).toString(36), fecha, team: { size: 2 }, excl: {}, objetivo: IVD.objetivo, origen: 'hoja de información previa', smp: {} }, v);
+    const seed = IVC.seedOf(V); seed.t = v.firma;
+    const old = apps.find(a => a.seed.id === seed.id);
+    if (old) { st = old; say('Esta visita ya estaba preparada en este dispositivo: se retoma.'); }
+    else { st = { id: 'v' + Date.now().toString(36), seed, k: 2, ruta: '', rol: '', nombre: '', cargo: '', ans: {}, hc: {}, started: false, saved: 0 }; say('Visita preparada con la hoja: ' + (v.msgs.length ? v.msgs.join('; ') + '; ' : '') + seed.appl.length + ' ítems aplican y ' + v.nCasos + ' casos en los listados. Escoja el número de auditores y su ruta.'); }
+    $('#ivHoja').value = ''; await loadPhotos(); save(true); await loadApps(); renderSaved(); renderSetup();
+  } catch (err) { say('No se pudo leer la hoja: ' + (err && err.message || 'error')); }
+});
+function renderSetup() {
+  if (!seedOK()) { $('#ivSetup').hidden = true; return; }
+  const s = st.seed, sv = Object.keys(s.serv || {}).filter(k => s.serv[k] && IVD.serv.some(x => x.c === k)).map(k => IVD.serv.find(x => x.c === k).n);
+  $('#ivSetup').hidden = false;
+  $('#ivVis').innerHTML = [['Entidad', s.ent.nombre], ['Código / NIT', [s.ent.cod, s.ent.nit].filter(Boolean).join(' · ')], ['Tipo de visita', TIPO[s.tipo]], ['Fecha', s.fecha], ['Periodo evaluado', [s.desde, s.hasta].filter(Boolean).join(' a ')], ['Complejidad considerada', s.tipo ? s.cx : 'No aplica (EAPB)'], ['Ítems que aplican', s.appl.length], ['Servicios considerados', s.tipo ? sv.join('; ') || 'Ninguno' : 'No aplica (EAPB)']].map(x => `<div><b>${esc(x[0])}</b>${esc(x[1] == null ? '' : x[1])}</div>`).join('');
+  $('#ivK').value = String(st.k || s.size || 2);
+  renderRoutes();
+  $('#ivRol').innerHTML = '<option value="">Escoja su rol</option><option value="L">Líder de la visita (coordina el equipo)</option>' + IVD.perf.map(p => `<option value="${p.p}">${esc(p.n)} (${p.p})</option>`).join('');
+  $('#ivRol').value = st.rol || '';
+  $('#ivNom').value = st.nombre || ''; $('#ivCar').value = st.cargo || '';
+}
+function routeSet() { return st.seed.routes[st.k] || st.seed.routes[2]; }
+function renderRoutes() {
+  const rs = routeSet();
+  $('#ivRoutes').innerHTML = rs.R.map(r => { const ok = st.rol && (r.perf || []).indexOf(st.rol) >= 0; return `<label class="route"><input type="radio" name="ivr" value="${r.id}" ${st.ruta === r.id ? 'checked' : ''}><div><b>Ruta ${r.id.slice(1)}</b> · perfil sugerido: ${esc(r.label || 'cualquiera')}${ok ? ' <span class="tag k">coincide con su rol</span>' : ''}<div class="rinfo">${r.items.length} ítems${r.hcTxt ? ' · ' + esc(r.hcTxt) : ''}</div></div></label>`; }).join('');
+}
+$('#ivK').addEventListener('change', () => { st.k = +$('#ivK').value; st.ruta = ''; renderRoutes(); save(); });
+$('#ivRol').addEventListener('change', () => { st.rol = $('#ivRol').value; renderRoutes(); save(); });
+$('#ivRoutes').addEventListener('change', e => { if (e.target.name === 'ivr') { st.ruta = e.target.value; save(); } });
+$('#ivGo').addEventListener('click', () => {
+  st.nombre = $('#ivNom').value.trim(); st.cargo = $('#ivCar').value.trim();
+  if (!st.ruta) return say('Escoja su ruta.');
+  if (!st.nombre) return say('Escriba su nombre.');
+  st.rol = $('#ivRol').value; if (!st.rol) return say('Escoja el rol que desempeña en la visita.');
+  st.started = true; save(true); show(2);
+});
+
+// ---------- paso 2 ----------
+function myRoute() { return routeSet().R.find(r => r.id === st.ruta) || { items: [], hc: {} }; }
+function myItems() { const r = myRoute(); return r.items.map(c => IVD.byC[c]).filter(Boolean).filter(it => !IVD.hcItem[it.c]); }
+function myCases() { const r = myRoute(), sel = routeSet().sel || {}, out = []; Object.keys(r.hc || {}).forEach(sk => { const h = IVD.hcBy[sk]; (r.hc[sk] || []).forEach(ci => { const c = (sel[h.line] || [])[ci] || {}; out.push({ sk, ck: String(ci), base: c }); }); }); Object.keys(st.hc || {}).forEach(sk => Object.keys(st.hc[sk]).forEach(ck => { if (ck.startsWith('x') && !out.some(o => o.sk === sk && o.ck === ck)) out.push({ sk, ck, base: {} }); })); return out; }
+function caseDone(sk, ck) { const c = (st.hc[sk] || {})[ck]; if (!c || !c.done) return false; return true; }
+function ansDone(it) { const a = st.ans[it.c]; return !!(a && a.r && (a.r !== 'NC' || a.h) && (a.r !== 'NA' || a.o)); }
+function meters() {
+  if (!st || !st.seed) { $('#ivMeter').hidden = true; $('#ivSub').textContent = 'Abra la semilla de la visita que le envió el administrador, escoja su ruta y califique solo lo que verificó.'; return; }
+  const its = myItems(), done = its.filter(ansDone).length, cs = myCases(), cd = cs.filter(c => caseDone(c.sk, c.ck)).length;
+  $('#ivMeter').hidden = !st || !st.started;
+  $('#ivmI').textContent = done + ' / ' + its.length; $('#ivmH').textContent = cd + ' / ' + cs.length; $('#ivmP').textContent = Object.keys(photos).length;
+  const tot = its.length + cs.length; $('#ivmBar').style.width = (tot ? Math.round((done + cd) * 100 / tot) : 0) + '%';
+  $('#ivSub').textContent = st && st.started ? `${st.seed.ent.nombre} · ${st.seed.fecha} · ruta ${st.ruta.slice(1)} de ${st.k} · ${st.nombre}` : 'Abra la semilla de la visita que le envió el administrador, escoja su ruta y califique solo lo que verificó.';
+}
+function smpTxt(it) {
+  const li = Object.keys(IVC.SAMPLE_ITEM).find(k => IVC.SAMPLE_ITEM[k] === it.c); if (li == null) return '';
+  const n = (routeSet().n || [])[li] || {}, list = (routeSet().sel || {})[li] || [];
+  if (!n.G) return '';
+  const ids = list.map(x => x.id).filter(Boolean);
+  return `<div class="ex"><b>Muestra a revisar:</b> ${n.G} (contributivo ${n.nC}, subsidiado ${n.nS})${ids.length ? ': ' + esc(ids.join(', ')) : '. Tómelos del listado de la entidad, uno cada tantos, por fecha.'}</div>`;
+}
+function phBlock(id) {
+  return `<div class="phrow"><span class="btn sm" role="button" tabindex="0" data-cam>Tomar foto<input type="file" accept="image/*" capture="environment" hidden data-ph="${id}" data-n="0"></span><label class="btn sm">Elegir archivo<input type="file" accept="image/*" hidden data-ph="${id}" data-n="0"></label><div class="ph" data-phq="${id}"></div></div>`;
+}
+function itemCard(it) {
+  const a = st.ans[it.c] || {}, p = IVD.pts[it.c], pts = a.pts || [];
+  const ptsH = p.crit.length ? `<div class="lbl">Puntos críticos (*): deben estar todos para cumplir</div><div class="pts">${p.crit.map((t, i) => `<div class="pt"><span>${esc(X(t))}</span><div><button data-pt="${i}" data-v="1" aria-pressed="${pts[i] === true}">Está</button><button data-pt="${i}" data-v="0" aria-pressed="${pts[i] === false}">No está</button></div></div>`).join('')}</div>` : '';
+  const man = Object.values(IVC.SAMPLE_ITEM).indexOf(it.c) >= 0 ? `<div class="hcf"><label>Casos revisados<input type="number" min="0" data-f="ev" value="${esc(a.ev || '')}"></label><label>Casos que cumplen<input type="number" min="0" data-f="cu" value="${esc(a.cu || '')}"></label></div>` : '';
+  return `<article class="card" data-it="${it.c}"><div class="ch"><div class="num">${esc(it.c)}</div><div><h3>${esc(X(it.mom || ''))}</h3><div class="chips"><span class="tag ${it.k === 'Crítico' ? 'k' : ''}">${esc(it.k)}</span><span class="tag">${MET[it.met] || it.met}</span>${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}</div></div></div>
+  <div class="q" style="grid-template-columns:1fr">${p.lead ? `<div class="t">${esc(X(p.lead))}</div>` : ''}${p.crit.length ? '' : `<div class="t">${esc(X(it.cr.replace(/^\s*\[[^\]]+\]\s*/, '')))}</div>`}${ptsH}${p.extra ? `<div class="ex"><b>Además (si falta, va como observación):</b> ${esc(X(p.extra))}</div>` : ''}${smpTxt(it)}${man}
+  <details class="sop" style="padding:0;border:0"><summary>Cómo verificar</summary><p>${esc(X(it.sop || ''))}</p><p class="small">Fundamento: ${esc(it.norma || '')}</p></details>
+  <div class="seg" role="group" aria-label="Calificación"><button data-r="C" aria-pressed="${a.r === 'C'}">Cumple</button><button data-r="NC" aria-pressed="${a.r === 'NC'}">No cumple</button><button data-r="NA" aria-pressed="${a.r === 'NA'}">No aplica</button></div>
+  <textarea data-f="h" placeholder="Hallazgo: qué se encontró (obligatorio si no cumple)">${esc(a.h || '')}</textarea>
+  <textarea data-f="o" placeholder="Observación o evidencia (obligatoria si no aplica: diga por qué)">${esc(a.o || '')}</textarea>
+  ${it.met === 'ENT' ? '<div class="small">Entrevista: no lleva foto.</div>' : phBlock(it.c)}</div></article>`;
+}
+function hcLabel(sk, ck, base) { const c = (st.hc[sk] || {})[ck] || {}; return c.id || base.id || ''; }
+function hcEditor(sk, ck, base) {
+  const h = IVD.hcBy[sk], c = (st.hc[sk] || {})[ck] || {}, appl = new Set(st.seed.appl), v = c.v || {};
+  const cols = h.cols.map((col, j) => ({ col, j })).filter(x => appl.has(x.col.c));
+  const ex = h.extra.map((lab, i) => `<label>${esc(lab)}<input data-hx="${i}" value="${esc((c.ex || base.ex || [])[i] || '')}"></label>`).join('');
+  return `<div class="hced" data-sk="${sk}" data-ck="${ck}"><div class="hcf"><label>N.º de HC o identificador (sin nombres)<input data-hf="id" value="${esc(c.id || base.id || '')}"></label><label>Régimen<select data-hf="reg"><option value=""></option>${['C', 'S'].map(r => `<option value="${r}" ${((c.reg || base.reg || '').toUpperCase().charAt(0) === r) ? 'selected' : ''}>${r === 'C' ? 'Contributivo' : 'Subsidiado'}</option>`).join('')}</select></label><label>Fecha de atención<input type="date" data-hf="fecha" value="${esc(c.fecha || base.fecha || '')}"></label>${ex}</div>
+  ${cols.map(x => { const it = IVD.byC[x.col.c]; return `<div class="hcc"><div><b>${esc(X(x.col.n))}</b> <span class="tag ${it.k === 'Crítico' ? 'k' : ''}">${esc(it.k)}</span><small>${esc(x.col.c)} · ${esc(X(it.cr))}</small><details class="sop" style="padding:0;border:0"><summary>Cómo verificar</summary><p>${esc(X(it.sop || ''))}</p></details></div><div class="seg"><button data-hv="${x.j}" data-v="1" aria-pressed="${v[x.j] === '1'}">1</button><button data-hv="${x.j}" data-v="0" aria-pressed="${v[x.j] === '0'}">0</button><button data-hv="${x.j}" data-v="NA" aria-pressed="${v[x.j] === 'NA'}">NA</button></div></div>`; }).join('')}
+  <textarea data-hf="o" style="width:100%;margin-top:8px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel)" placeholder="Observación de esta historia clínica (sin datos personales)">${esc(c.o || '')}</textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri sm" data-hdone>Historia revisada</button><button class="btn sm" data-hclose>Cerrar</button></div></div>`;
+}
+let openCase = '';
+function renderList() {
+  const fc = $('#ivFc').value, fp = $('#ivFp').checked, its = myItems(), comps = {};
+  its.forEach(it => (comps[it.comp] = comps[it.comp] || []).push(it));
+  let html = '';
+  IVD.comps.forEach(c => {
+    if (!comps[c.c] || (fc && fc !== c.c)) return;
+    const list = comps[c.c].filter(it => !fp || !ansDone(it)); if (!list.length) return;
+    html += `<div class="phase"><h2>${esc(X(c.n))}</h2></div>` + list.map(itemCard).join('');
+  });
+  const r = myRoute(), cs = myCases();
+  Object.keys(r.hc || {}).concat(Object.keys(st.hc || {})).filter((v, i, a) => a.indexOf(v) === i).forEach(sk => {
+    if (fc && fc !== 'HC') return;
+    const h = IVD.hcBy[sk]; if (!h) return;
+    const mine = cs.filter(c => c.sk === sk).filter(c => !fp || !caseDone(c.sk, c.ck));
+    html += `<div class="phase"><h2>Historias clínicas – ${esc(h.n)}</h2><span class="small">Califique cada elemento con 1 (cumple), 0 (no cumple) o NA (no aplica). Una historia a la vez.</span></div><div class="card">` +
+      mine.map((c, i) => { const done = caseDone(c.sk, c.ck), key = c.sk + ':' + c.ck, lab = hcLabel(c.sk, c.ck, c.base); return `<div class="hcrow"><b>${c.ck.startsWith('x') ? '+' : +c.ck + 1}</b><div>${lab ? 'HC ' + esc(lab) : '<span class="small">Sin número: escríbalo al abrir</span>'}${c.base.fecha ? ' · ' + esc(c.base.fecha) : ''}<div class="st ${done ? 'ok' : ''}">${done ? 'Revisada' : 'Pendiente'}</div></div><button class="btn sm" data-hopen="${key}">${openCase === key ? 'Abierta' : done ? 'Ver' : 'Revisar'}</button></div>${openCase === key ? hcEditor(c.sk, c.ck, c.base) : ''}`; }).join('') +
+      `<div class="hcrow"><span></span><span class="small">¿Revisó una historia adicional de este grupo?</span><button class="btn sm" data-hadd="${sk}">Agregar HC</button></div></div>`;
+  });
+  $('#ivList').innerHTML = html || '<div class="empty">No hay ítems pendientes con este filtro.</div>';
+  renderPhotos(); meters();
+}
+function fillFilter() { const its = myItems(), set = new Set(its.map(i => i.comp)); $('#ivFc').innerHTML = '<option value="">Todos los componentes</option>' + IVD.comps.filter(c => set.has(c.c)).map(c => `<option value="${c.c}">${esc(c.n)}</option>`).join('') + (Object.keys(myRoute().hc || {}).length ? '<option value="HC">Historias clínicas</option>' : ''); }
+function setAns(code, patch) { const a = Object.assign({}, st.ans[code] || {}, patch, { t: Date.now() }); st.ans[code] = a; save(); meters(); }
+$('#ivList').addEventListener('click', e => {
+  const card = e.target.closest('[data-it]');
+  const pt = e.target.closest('[data-pt]');
+  if (pt && card) { const c = card.dataset.it, a = st.ans[c] || {}, pts = (a.pts || []).slice(), n = IVD.pts[c].crit.length; pts[+pt.dataset.pt] = pt.dataset.v === '1'; let r = a.r; const filled = Array.from({ length: n }, (_, i) => pts[i]).every(x => x === true || x === false); if (pts.some(x => x === false)) r = 'NC'; else if (filled) r = 'C'; setAns(c, { pts, r: a.r === 'NA' ? 'NA' : r }); card.outerHTML = itemCard(IVD.byC[c]); renderPhotos(); return; }
+  const rb = e.target.closest('[data-r]');
+  if (rb && card) { const c = card.dataset.it; setAns(c, { r: (st.ans[c] || {}).r === rb.dataset.r ? '' : rb.dataset.r }); card.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === st.ans[c].r ? 'true' : 'false')); if (st.ans[c].r === 'NC' && !(st.ans[c].h)) say('Escriba el hallazgo: qué se encontró.'); else if (st.ans[c].r === 'NA' && !(st.ans[c].o)) say('Escriba por qué no aplica.'); else say(''); return; }
+  const ho = e.target.closest('[data-hopen]');
+  if (ho) { openCase = openCase === ho.dataset.hopen ? '' : ho.dataset.hopen; renderList(); const el = document.querySelector(`[data-hopen="${openCase}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+  const ha = e.target.closest('[data-hadd]');
+  if (ha) { const sk = ha.dataset.hadd, ck = 'x' + Date.now().toString(36); st.hc[sk] = st.hc[sk] || {}; st.hc[sk][ck] = { id: '', v: {}, t: Date.now() }; openCase = sk + ':' + ck; save(); renderList(); return; }
+  const ed = e.target.closest('.hced');
+  if (ed) {
+    const sk = ed.dataset.sk, ck = ed.dataset.ck; st.hc[sk] = st.hc[sk] || {}; const c = st.hc[sk][ck] = Object.assign({ v: {} }, st.hc[sk][ck] || {});
+    const hv = e.target.closest('[data-hv]');
+    if (hv) { c.v[hv.dataset.hv] = c.v[hv.dataset.hv] === hv.dataset.v ? '' : hv.dataset.v; c.t = Date.now(); hv.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', c.v[hv.dataset.hv] === b.dataset.v ? 'true' : 'false')); save(); return; }
+    if (e.target.closest('[data-hdone]')) {
+      const base = (myCases().find(x => x.sk === sk && x.ck === ck) || {}).base || {};
+      if (!(c.id || base.id)) return say('Escriba el número de la historia clínica.');
+      const appl = new Set(st.seed.appl), miss = IVD.hcBy[sk].cols.filter((col, j) => appl.has(col.c) && !c.v[j]);
+      if (miss.length) return say('Faltan ' + miss.length + ' elemento(s) por calificar en esta historia (1, 0 o NA).');
+      c.id = c.id || base.id; c.done = true; c.t = Date.now(); openCase = ''; save(true); say('Historia guardada.'); renderList(); return;
+    }
+    if (e.target.closest('[data-hclose]')) { openCase = ''; renderList(); }
+  }
+  const pd = e.target.closest('[data-del]');
+  if (pd) { const id = pd.dataset.del; delete photos[id]; tx('fotos', 'readwrite', s => s.delete(id)); renderPhotos(); meters(); }
+});
+$('#ivList').addEventListener('input', e => {
+  const card = e.target.closest('[data-it]');
+  if (card && e.target.dataset.f) { const f = e.target.dataset.f, val = e.target.value; const patch = {}; patch[f] = (f === 'ev' || f === 'cu') ? (val === '' ? '' : +val) : val; setAns(card.dataset.it, patch); return; }
+  const ed = e.target.closest('.hced');
+  if (ed) { const sk = ed.dataset.sk, ck = ed.dataset.ck; st.hc[sk] = st.hc[sk] || {}; const c = st.hc[sk][ck] = Object.assign({ v: {} }, st.hc[sk][ck] || {}); if (e.target.dataset.hf) c[e.target.dataset.hf] = e.target.value; if (e.target.dataset.hx != null) { c.ex = c.ex || []; c.ex[+e.target.dataset.hx] = e.target.value; } c.t = Date.now(); save(); }
+  const pc = e.target.closest('[data-pc]');
+  if (pc) { const id = pc.dataset.pc; if (photos[id]) { photos[id].c = e.target.value; tx('fotos', 'readwrite', s => s.put(photos[id], id)); } }
+});
+$('#ivList').addEventListener('change', async e => {
+  const ed = e.target.closest('.hced'); if (ed && e.target.tagName === 'SELECT') { e.target.dispatchEvent(new Event('input', { bubbles: true })); return; }
+  const inp = e.target.closest('input[data-ph]'); if (!inp || !inp.files[0]) return;
+  const file = inp.files[0]; inp.value = '';
+  try { say('Procesando la foto…'); const r = await compress(file), id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); photos[id] = { a: 'ivc:' + st.id, q: inp.dataset.ph, e: st.ruta, c: '', w: r.w, h: r.h, data: r.data, t: Date.now() }; await tx('fotos', 'readwrite', s => s.put(photos[id], id)); renderPhotos(); meters(); say('Foto guardada. Puede agregar un comentario.'); }
+  catch (err) { say('No se pudo procesar la foto.'); }
+});
+async function compress(file) {
+  let img; try { img = await createImageBitmap(file); } catch (e) { img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); }); }
+  let max = 1100, data = '', w = 0, h = 0;
+  for (let round = 0; round < 6; round++) {
+    const k = Math.min(1, max / Math.max(img.width, img.height)); w = Math.round(img.width * k); h = Math.round(img.height * k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
+    for (const ql of [0.7, 0.55, 0.42]) { data = cv.toDataURL('image/jpeg', ql); if (data.length < 180000) return { data, w, h }; }
+    max = Math.round(max * 0.8);
+  }
+  return { data, w, h };
+}
+function renderPhotos() {
+  document.querySelectorAll('#ivList [data-phq]').forEach(box => {
+    const q = box.dataset.phq, ids = Object.keys(photos).filter(i => photos[i].q === q).sort((a, b) => photos[a].t - photos[b].t);
+    box.innerHTML = ids.map(i => `<div class="pc"><img src="${photos[i].data}" alt="Evidencia del ítem ${esc(q)}"><input data-pc="${i}" value="${esc(photos[i].c)}" placeholder="Comentario"><button data-del="${i}">Quitar</button></div>`).join('');
+  });
+}
+$('#ivFc').addEventListener('change', renderList); $('#ivFp').addEventListener('change', renderList);
+$('#ivSave').addEventListener('click', async () => { await save(true); await loadApps(); st = null; show(1); say('Guardado. Puede retomar la visita desde esta lista.'); });
+$('#ivNext').addEventListener('click', () => show(3));
+
+// ---------- paso 3 ----------
+function renderSum() {
+  const its = myItems(), done = its.filter(ansDone), nc = done.filter(it => st.ans[it.c].r === 'NC').length, cs = myCases(), cd = cs.filter(c => caseDone(c.sk, c.ck)).length;
+  $('#ivSum').innerHTML = `<div><span class="small">Ítems calificados</span><b>${done.length} / ${its.length}</b></div><div><span class="small">No cumplen</span><b>${nc}</b></div><div><span class="small">Historias revisadas</span><b>${cd} / ${cs.length}</b></div><div><span class="small">Fotos</span><b>${Object.keys(photos).length}</b></div>`;
+  const pend = its.filter(it => !ansDone(it)).map(it => it.c);
+  $('#ivPend').textContent = (pend.length ? 'Sin calificar o sin hallazgo/justificación: ' + pend.join(', ') + '. ' : 'Todos sus ítems están calificados. ') + (cd < cs.length ? 'Faltan ' + (cs.length - cd) + ' historias por revisar. ' : '') + 'Puede enviar un paquete parcial y luego uno completo: el administrador conserva lo más reciente.';
+}
+let lastFiles = [];
+$('#ivPkg').addEventListener('click', async () => {
+  const s = st.seed, ph = Object.keys(photos).map(id => { const p = Object.assign({ id }, photos[id]); delete p.a; return p; });
+  const LIM = 22e6, parts = [[]]; let size = 0;
+  ph.forEach(p => { const sz = (p.data || '').length * 0.75; if (size + sz > LIM && parts[parts.length - 1].length) { parts.push([]); size = 0; } parts[parts.length - 1].push(p); size += sz; });
+  lastFiles = []; $('#ivShare').hidden = true;
+  try {
+    for (let i = 0; i < parts.length; i++) {
+      say(`Cifrando${parts.length > 1 ? ' la parte ' + (i + 1) + ' de ' + parts.length : ''}…`);
+      const readme = `Paquete cifrado de la visita IVC RIAMP.\r\nEntidad: ${s.ent.nombre} · ${s.fecha}\r\nRuta ${st.ruta.slice(1)} de ${st.k}: ${st.nombre} (${st.cargo})\r\nParte ${i + 1} de ${parts.length}, ${parts[i].length} fotos.\r\nSolo se abre en ISABEL – Administrador (apartado IVC RIAMP). No modifique el archivo paquete.isabel.`;
+      const b = await ISA.buildPackage({ isabel: 2, mod: 'ivc', vid: s.id, seedT: s.t, meta: { ent: s.ent.nombre, fecha: s.fecha, tipo: s.tipo }, k: st.k, from: st.ruta, nombre: st.nombre, cargo: st.cargo, rol: st.rol || '', rolN: st.rol === 'L' ? 'Líder de la visita' : ((IVD.perf.find(p => p.p === st.rol) || {}).n || ''), seed: st.seed, ans: st.ans, hc: st.hc, photos: parts[i], part: i + 1, parts: parts.length, t: Date.now() }, window.APL.pub, readme);
+      const name = `IVC ${s.ent.nombre} ${s.fecha} ruta ${st.ruta.slice(1)}${parts.length > 1 ? ' parte ' + (i + 1) + ' de ' + parts.length : ''}`.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 120) + '.zip';
+      const blob = new Blob([b]); lastFiles.push(new File([blob], name, { type: 'application/zip' }));
+      if (!(await window.APL.saveFile(name, blob, say))) return;
+    }
+    try { $('#ivShare').hidden = !(navigator.canShare && navigator.canShare({ files: lastFiles })); } catch (e) {}
+    say('Paquete listo. Envíelo al administrador por WhatsApp o correo.');
+  } catch (e) { say('No se pudo generar el paquete (' + (e && (e.message || e.name) || 'error') + ').'); }
+});
+$('#ivShare').addEventListener('click', async () => { try { await navigator.share({ files: lastFiles, title: 'Paquete IVC RIAMP' }); } catch (e) { if (!(e && e.name === 'AbortError')) say('No se pudo abrir el menú de compartir.'); } });
+$('#ivDel').addEventListener('click', () => { $('#ivConf').hidden = false; });
+$('#ivNo').addEventListener('click', () => { $('#ivConf').hidden = true; });
+$('#ivDel2').addEventListener('click', async () => {
+  const id = st.id; await tx('kv', 'readwrite', s => { s.delete('ivc:' + id); return s.delete('ivccur'); });
+  for (const k of Object.keys(photos)) await tx('fotos', 'readwrite', s => s.delete(k));
+  st = null; photos = {}; $('#ivConf').hidden = true; await loadApps(); show(1); say('Visita borrada de este dispositivo.');
+});
+
+// ---------- navegación ----------
+function show(n) {
+  [1, 2, 3].forEach(i => { $('#ivV' + i).hidden = i !== n; const b = $('#iv' + i); b.setAttribute('aria-current', i === n ? 'step' : 'false'); b.disabled = i > 1 && !(st && st.started); });
+  if (n === 1) { renderSaved(); $('#ivOpen').hidden = false; renderSetup(); }
+  if (n === 2) { fillFilter(); renderList(); }
+  if (n === 3) renderSum();
+  meters(); window.scrollTo(0, 0);
+}
+[1, 2, 3].forEach(i => $('#iv' + i).addEventListener('click', () => { if (i === 1 || (st && st.started)) show(i); }));
+(async () => {
+  db = await openDb(); await loadApps();
+  const cur = await tx('kv', 'readonly', s => s.get('ivccur')); st = apps.find(a => a.id === cur) || null;
+  await loadPhotos();
+  let m = 'isa'; try { m = localStorage.getItem('isabel-mod') || 'isa'; } catch (e) {}
+  setMod(m); show(st && st.started ? 2 : 1);
+})();
+}
+</script>
+
 </body>
 </html>
