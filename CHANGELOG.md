@@ -26,6 +26,43 @@ Componentes:
 
 ---
 
+## [1.14.0] – 2026-12-21
+
+### Añadido
+- **Más eventos del SIVIGILA en el administrador.** Además de 549 y 560, ahora se cargan:
+  - 551 mortalidad materna;
+  - 750 sífilis gestacional;
+  - 740 sífilis congénita;
+  - 875 violencias de género e intrafamiliar;
+  - 850 VIH/sida;
+  - 340 hepatitis B, C y coinfección B-D;
+  - 110 bajo peso al nacer a término;
+  - 215 defectos congénitos.
+- En 875, 850 y 340 solo se guardan los casos en gestantes (variable `gp_gestan` o semanas de gestación).
+- El estado de los datos avisa cuáles de los eventos recomendados (549, 560, 551, 750, 740 y 875) faltan por cargar o están desactualizados.
+- El cruce por sede (en pantalla y en Excel) y el texto del informe incluyen los otros eventos.
+- **La semilla lleva los casos de cada evento** de las sedes visitadas en el periodo, sin datos personales, y la lista de eventos que se cargaron. En el aplicador:
+  - **VIG-03I:** muertes maternas (551) junto a las perinatales (560).
+  - **DIF-03:** casos de violencia en gestantes (875), para escoger los 3 trazadores.
+  - **TMI-01:** sífilis gestacional, sífilis congénita, VIH y hepatitis B.
+  - **Evento que no se cargó:** la tarjeta lo dice y pide el listado a la IPS, en vez de mostrar cero.
+- **Capacidad instalada del REPS:** camas, salas y otras capacidades por sede.
+  - Se ve en el administrador y va en la semilla.
+  - En SRV-01 el auditor compara lo registrado con lo que ve: camas TPR, salas de parto, incubadoras y cuidado intensivo.
+  - El REPS incluido en la app ya trae la capacidad instalada (corte del 14/12/2026).
+- **Apoyar otra ruta.** Un auditor que terminó puede pulsar «🤝 Apoyar otra ruta», escoger otra ruta y seguir; lo que registró se conserva.
+  - Una barra indica en qué ruta está y permite volver a las anteriores.
+  - El paquete sale uno solo, con todo separado por ruta. Su nombre dice, por ejemplo, «rutas 1 y 2».
+  - El administrador lo reparte solo y combina cada parte con los demás evaluadores de esa ruta.
+
+### Corregido
+- En el cruce SIVIGILA–REPS, un caso de un evento distinto de 560 ya no se cuenta como morbilidad materna extrema.
+
+### Por validar
+- Los nombres de las variables de los eventos nuevos (`gp_gestan`, `sem_ges_`, `fec_def_`) en las bases que descargue: la app usa los de la ficha de datos básicos del SIVIGILA.
+
+---
+
 ## [1.13.1] – 2026-12-21
 
 ### Corregido
