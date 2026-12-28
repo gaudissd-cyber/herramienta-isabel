@@ -1,7 +1,7 @@
 {
- "name": "ISABEL e IVC RIAMP – Aplicador",
- "short_name": "ISABEL",
- "description": "Aplicación en sitio del instrumento ISABEL (seguridad para la atención obstétrica de emergencias).",
+ "name": "VIGÍA – Aplicador",
+ "short_name": "VIGÍA",
+ "description": "VIGÍA: Vigilancia, Inspección, Gestión de la Información y Auditoría en salud. Aplicación en sitio del instrumento ISABEL y de las IVC (RIAMP, SRPA).",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
